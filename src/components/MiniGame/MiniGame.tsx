@@ -17,6 +17,7 @@ import { Button } from '../ui/Button';
 import { cx } from '../ui/cx';
 import PixelIcon from '../PixelIcon';
 import './MiniGame.css';
+import { opsTrack } from '../../lib/opsTrack';
 
 interface MiniGameProps {
   onQuit?: () => void;
@@ -93,7 +94,10 @@ function isTextField(target: EventTarget | null): boolean {
 /** Each engine cue is a sound effect; a run's start and end also start and stop the music. */
 function playCue(audio: GameAudio, cue: GameCue): void {
   audio.play(cue);
-  if (cue === 'start') audio.startMusic();
+  if (cue === 'start') {
+    audio.startMusic();
+    opsTrack('game_start');
+  }
   else if (cue === 'crash') audio.stopMusic();
 }
 
