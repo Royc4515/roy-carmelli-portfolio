@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChatApi, ChatApiError, MAX_QUESTION_CHARS, type ChatSource, type ChatTurn } from '../lib/chatApi';
+import { opsTrack } from '../lib/opsTrack';
 
 /** What went wrong, in the terms the UI has copy for (src/data/chatPersona.ts). */
 /** `busy`: the free AI tier's per-minute budget is spent; a retry a minute later works. */
@@ -78,6 +79,8 @@ export function useChat(api: ChatApi = defaultApi): ChatState {
       const question: ChatEntry = { id: nextId.current++, role: 'user', content: Array.from(content).slice(0, MAX_QUESTION_CHARS).join('') };
       const history = [...messagesRef.current, question];
       commit(history);
+      // the event carries no text: only that a question was asked, so the dashboard can tell opens from use
+      opsTrack('chat_message');
       void run(history);
     },
     [run, commit],
