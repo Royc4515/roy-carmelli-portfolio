@@ -62,4 +62,22 @@ describe('useChat', () => {
     expect(errorCode(new ChatApiError(404, 'unknown'))).toBe('unavailable');
     expect(errorCode(new Error('x'))).toBe('unavailable');
   });
+
+  it('counts each question sent for the dashboard, with no text, and never a blank or a double send', async () => {
+    const track = vi.fn();
+    (window as unknown as { ops?: unknown }).ops = { track };
+    try {
+      const { api } = fakeApi(answer('a'));
+      const { result } = renderHook(() => useChat(api));
+      act(() => result.current.send('   '));
+      act(() => {
+        result.current.send('one');
+        result.current.send('two');
+      });
+      expect(track.mock.calls).toEqual([['chat_message']]);
+      await waitFor(() => expect(result.current.sending).toBe(false));
+    } finally {
+      delete (window as unknown as { ops?: unknown }).ops;
+    }
+  });
 });
