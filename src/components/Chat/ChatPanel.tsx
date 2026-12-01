@@ -10,6 +10,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useTypewriter } from '../../hooks/useTypewriter';
 import { MAX_QUESTION_CHARS, type ChatRole, type ChatSource } from '../../lib/chatApi';
 import { pixelSprites } from '../../theme/pixelSprites';
+import { opsTrack } from '../../lib/opsTrack';
 import type { ChatPanelProps } from './ChatLauncher';
 import './ChatPanel.css';
 
@@ -134,6 +135,11 @@ export default function ChatPanel({ open, onClose, chat: injected, inline = fals
 
   useEffect(() => {
     if (open && !inline) inputRef.current?.focus({ preventScroll: true });
+  }, [open, inline]);
+
+  // One count per opening, whichever control opened it (launcher, docked bubble, tap on Roy, menu)
+  useEffect(() => {
+    if (open && !inline) opsTrack('chat_open');
   }, [open, inline]);
 
   const scrollToEnd = useRef(() => {
