@@ -1,7 +1,6 @@
 import { StrictMode, Suspense, lazy, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { Analytics } from '@vercel/analytics/react';
 import './index.css';
 import { AppProviders } from './AppProviders';
 import { PRERENDERED_ATTR } from './seo/prerenderMarker';
@@ -69,9 +68,6 @@ flushSync(() =>
             ) : (
               <LiveSite />
             )}
-            {/* Vercel Web Analytics: cookieless page views, so no consent banner is needed.
-                It only reports on the deployed site; in dev it logs to the console. */}
-            <Analytics />
           </>
         )}
       </AppProviders>
