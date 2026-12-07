@@ -265,7 +265,8 @@ describe('/eeg page (dist/eeg.html)', () => {
     const html = renderEeg();
     vi.unstubAllGlobals();
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(html).toContain('Tug of war with your brain');
+    // The headline is split into word spans for its entrance; read it as text.
+    expect(html.replace(/<[^>]+>/g, '')).toContain('Tug of war with your brain');
     expect(html).toContain('role="meter"');
   });
 });

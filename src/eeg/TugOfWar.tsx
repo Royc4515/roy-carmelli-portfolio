@@ -17,13 +17,13 @@ import {
 const pct = (value: number, of: number) => `${(value / of) * 100}%`;
 
 /** Rope hand of a sprite whose feet are at `footX`; `mirror` for Pixel Roy, who faces left. */
-function handOf(info: SpriteInfo, footX: number, mirror: boolean): { x: number; y: number } {
+export function handOf(info: SpriteInfo, footX: number, mirror: boolean): { x: number; y: number } {
   const dx = (info.hand[0] - info.anchor) * info.size;
   return { x: mirror ? footX - dx : footX + dx, y: ARENA.ground - (info.h - info.hand[1]) * info.size };
 }
 
 /** All of a character's poses stay in the DOM (only one shown), so a pose change never waits on a download. */
-function Actor({ names, active, footX, mirror }: { names: readonly (keyof typeof SPRITES)[]; active: string; footX: number; mirror: boolean }) {
+export function Actor({ names, active, footX, mirror }: { names: readonly (keyof typeof SPRITES)[]; active: string; footX: number; mirror: boolean }) {
   return (
     <>
       {names.map(name => {

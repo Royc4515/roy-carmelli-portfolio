@@ -30,26 +30,53 @@ describe('/eeg route', () => {
 });
 
 describe('<EegPage>', () => {
-  it('has one h1, the agreed sections and the repo link', () => {
+  it('has one h1, the landing sections in order and the repo link', () => {
     const { container } = page();
     expect(container.querySelectorAll('h1')).toHaveLength(1);
-    expect(screen.getByRole('heading', { level: 1, name: 'Tug of war with your brain' })).toBeInTheDocument();
-    for (const kicker of ['01 · The idea', '02 · The week', '03 · Too good to be true', 'Under the hood', '04 · Next']) {
-      expect(screen.getByText(kicker)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /^Tug of war with your brain\.$/ })).toBeInTheDocument();
+    const sections = [...container.querySelectorAll('main > section[id]')].map(el => el.id);
+    expect(sections).toEqual(['top', 'why', 'how', 'muscle', 'play', 'demo', 'next', 'team']);
+    for (const heading of ['Brainwaves in. Rope out.', "Squinting won't help.", 'No headset? Your finger will do.', 'Watch it run.', 'From the lab to your ears.', 'By three of us.']) {
+      expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument();
     }
-    for (const link of screen.getAllByRole('link', { name: /GitHub/ })) expect(link).toHaveAttribute('href', EEG_REPO);
-    expect(screen.getByRole('link', { name: /All work/ }).getAttribute('href')).toMatch(/^\/#project-/);
+    for (const link of screen.getAllByRole('link', { name: /Read the code/ })) expect(link).toHaveAttribute('href', EEG_REPO);
+    expect(screen.getByRole('link', { name: 'See more of my work' }).getAttribute('href')).toMatch(/^\/#project-/);
+    // Every in-page link lands on a real section.
+    for (const a of container.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+      expect(container.querySelector(a.getAttribute('href')!), a.getAttribute('href')!).not.toBeNull();
+    }
   });
 
   it("credits the team evenly, every name linked to its member's profile", () => {
     page();
-    const credit = screen.getByText(/^Built by/);
-    expect(credit.textContent).toBe(
-      'Built by Peleg Abraham-Oz, Yehonatan Erez and Roy Carmelli at the BCI Workshop, Gonda Brain Research Center, Bar-Ilan University.',
-    );
-    const linked = within(credit).getAllByRole('link');
-    expect(linked.map(a => [a.textContent, a.getAttribute('href')])).toEqual(TEAM.map(m => [m.name, m.profile]));
-    for (const a of linked) expect(a).toHaveAttribute('rel', 'noopener noreferrer');
+    const list = screen.getByRole('heading', { level: 2, name: 'By three of us.' }).closest('section')!.querySelector('ul')!;
+    const links = within(list).getAllByRole('link');
+    expect(links.map(a => [a.firstChild?.textContent, a.getAttribute('href')])).toEqual(TEAM.map(m => [m.name, m.profile]));
+    for (const a of links) expect(a).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText('Everything else we built and decided together.')).toBeInTheDocument();
+  });
+
+  it('lets the visitor focus the hero and clench in the muscle demo, by pointer or key', () => {
+    page();
+    const pad = screen.getByRole('button', { name: 'Hold to focus' });
+    fireEvent.pointerDown(pad, { pointerType: 'touch' });
+    expect(pad).toHaveAttribute('aria-pressed', 'true');
+    expect(pad.closest('section')).toHaveAttribute('data-holding');
+    fireEvent.pointerUp(pad, { pointerType: 'touch' });
+    expect(pad).toHaveAttribute('aria-pressed', 'false');
+
+    const clench = screen.getByRole('button', { name: 'Hold to clench your jaw' });
+    expect(screen.getByText('Clean signal · rope live')).toBeInTheDocument();
+    fireEvent.keyDown(clench, { key: ' ' });
+    expect(screen.getByText('Rope frozen · timer paused')).toBeInTheDocument();
+    fireEvent.keyUp(clench, { key: ' ' });
+    expect(screen.getByText('Clean signal · rope live')).toBeInTheDocument();
+  });
+
+  it('shows real numbers to readers before any count-up runs', () => {
+    page();
+    const stats = screen.getByRole('region', { name: 'By the numbers' });
+    for (const value of ['4', '2', '10', '90']) expect(within(stats).getAllByText(value).length).toBeGreaterThan(0);
   });
 
   it('plays the demo with captions, and its chapter buttons seek into it', () => {
@@ -79,7 +106,7 @@ describe('<EegPage>', () => {
   it('points at the real fix once the visitor has frozen the rope by mashing', () => {
     vi.useFakeTimers();
     page();
-    expect(screen.queryByText(/same fix/)).toBeNull();
+    expect(screen.queryByText(/muscle gate/)).toBeNull();
     const button = screen.getByRole('button', { name: 'Start' });
     fireEvent.pointerDown(button, { pointerType: 'touch' });
     for (let i = 0; i < TUG.mashPresses; i++) {
@@ -87,7 +114,7 @@ describe('<EegPage>', () => {
       fireEvent.pointerUp(button, { pointerType: 'touch' });
       act(() => vi.advanceTimersByTime(TUG.stepMs));
     }
-    expect(screen.getByText('That freeze you may have just hit is the same fix.')).toBeInTheDocument();
+    expect(screen.getByText('That freeze is the muscle gate: tapping fast reads as a tense face.')).toBeInTheDocument();
   });
 });
 

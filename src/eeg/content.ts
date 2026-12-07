@@ -21,16 +21,18 @@ export const EEG_PAGE = {
 
 export interface TeamMember {
   name: string;
+  /** What this member led; everything else the team built and decided together. */
+  role: string;
   /** A public profile: LinkedIn, or GitHub for a member without one. */
   profile?: string;
 }
 
 /** Credit order as agreed with the team. */
 export const TEAM: readonly TeamMember[] = [
-  { name: 'Peleg Abraham-Oz', profile: 'https://www.linkedin.com/in/peleg-abraham-oz' },
+  { name: 'Peleg Abraham-Oz', role: 'The focus equation', profile: 'https://www.linkedin.com/in/peleg-abraham-oz' },
   // No LinkedIn found (Dec 2026); his GitHub, where the game lives, as agreed with Roy.
-  { name: 'Yehonatan Erez', profile: 'https://github.com/yehogits' },
-  { name: 'Roy Carmelli', profile: bio.linkedin },
+  { name: 'Yehonatan Erez', role: 'The first prototype', profile: 'https://github.com/yehogits' },
+  { name: 'Roy Carmelli', role: "Real-data analysis and the game's look", profile: bio.linkedin },
 ];
 
 /**
