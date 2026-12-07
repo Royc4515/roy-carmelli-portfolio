@@ -118,22 +118,42 @@ html[data-option='f'][data-theme='night'] .eeg-page {
   width: 100%;
   height: auto;
 }
-.eeg-video[data-placeholder] img {
-  opacity: 0.55;
+.eeg-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
 }
-.eeg-video__soon {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  translate: -50% -50%;
-  padding: 0.5rem 1rem;
+.eeg-chapter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--of-rule);
   border-radius: 999px;
-  background: var(--eeg-banner-bg);
-  color: var(--eeg-banner-ink);
-  font-family: var(--of-mono);
-  font-size: 0.9375rem;
+  background: var(--of-panel-solid);
+  color: var(--of-ink);
+  font: inherit;
+  font-size: 0.875rem;
   font-weight: 500;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
+  cursor: pointer;
+}
+.eeg-chapter:hover {
+  border-color: var(--of-accent);
+}
+.eeg-chapter:focus-visible {
+  outline: 2px solid var(--of-accent);
+  outline-offset: 2px;
+}
+.eeg-chapter[aria-current] {
+  border-color: var(--of-accent);
+  background: color-mix(in oklab, var(--of-accent) 14%, var(--of-panel-solid));
+}
+.eeg-chapter__time {
+  color: var(--of-soft);
+  font-family: var(--of-mono);
+  font-size: 0.75rem;
 }
 
 /* ── Footer ───────────────────────────────────────────────────────────────── */

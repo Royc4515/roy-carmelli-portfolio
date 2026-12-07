@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { AppProviders } from '../AppProviders';
 import { isEegRoute } from '../options/route';
 import EegPage from './EegPage';
 import { TugOfWar } from './TugOfWar';
-import { EEG_REPO, TEAM } from './content';
+import { chapterAt, EEG_REPO, EEG_VIDEO, TEAM } from './content';
 import { TUG } from './tugGame';
 
 afterEach(() => vi.useRealTimers());
@@ -49,10 +51,23 @@ describe('<EegPage>', () => {
     expect(linked.length === 0 || linked.length === TEAM.length).toBe(true);
   });
 
-  it('shows the poster with a placeholder while there is no video file', () => {
+  it('plays the demo with captions, and its chapter buttons seek into it', () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
     const { container } = page();
-    expect(container.querySelector('video')).toBeNull();
-    expect(screen.getByText('[Demo video]')).toBeInTheDocument();
+    const video = container.querySelector('video')!;
+    expect(video.querySelector('source')).toHaveAttribute('src', EEG_VIDEO.src);
+    expect(video.querySelector('track[kind="captions"]')).toHaveAttribute('src', EEG_VIDEO.captions);
+    const chapters = within(screen.getByRole('navigation', { name: 'Video chapters' })).getAllByRole('button');
+    expect(chapters).toHaveLength(EEG_VIDEO.chapters.length);
+    expect(chapters[0]).toHaveAttribute('aria-current', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: /Muscle freeze/ }));
+    expect(video.currentTime).toBe(21.2);
+    expect(play).toHaveBeenCalled();
+    fireEvent.timeUpdate(video);
+    expect(screen.getByRole('button', { name: /Muscle freeze/ })).toHaveAttribute('aria-current', 'true');
+    expect(chapters[0]).not.toHaveAttribute('aria-current');
+    play.mockRestore();
   });
 
   it('has no em dash and never says combat medic', () => {
@@ -72,6 +87,31 @@ describe('<EegPage>', () => {
       act(() => vi.advanceTimersByTime(TUG.stepMs));
     }
     expect(screen.getByText('That freeze you may have just hit is the same fix.')).toBeInTheDocument();
+  });
+});
+
+describe('demo video', () => {
+  const vtt = readFileSync(resolve(__dirname, '../../public', EEG_VIDEO.captions.slice(1)), 'utf8');
+  const seconds = (stamp: string) => stamp.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+  const length = Number(EEG_VIDEO.duration.match(/^PT(\d+)S$/)![1]);
+
+  it('ships the file and valid captions that stay inside the video', () => {
+    expect(existsSync(resolve(__dirname, '../../public', EEG_VIDEO.src.slice(1)))).toBe(true);
+    expect(vtt.startsWith('WEBVTT')).toBe(true);
+    const ends = [...vtt.matchAll(/--> (\d\d:\d\d\.\d{3})/g)].map(m => seconds(m[1]));
+    expect(ends.length).toBeGreaterThan(5);
+    expect(Math.max(...ends)).toBeLessThanOrEqual(length);
+    expect(vtt).not.toMatch(/[–—]/);
+  });
+
+  it('has chapters in order from 0, inside the video', () => {
+    const times = EEG_VIDEO.chapters.map(c => c.at);
+    expect(times[0]).toBe(0);
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    expect(Math.max(...times)).toBeLessThan(length);
+    expect(chapterAt(0)).toBe(0);
+    expect(chapterAt(21.19)).toBe(2);
+    expect(chapterAt(999)).toBe(times.length - 1);
   });
 });
 

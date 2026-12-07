@@ -1,6 +1,6 @@
 import { bio } from '../data/bio';
 import { projects } from '../data/projects';
-import { EEG_PAGE, EEG_PATH, TEAM } from '../eeg/content';
+import { EEG_PAGE, EEG_PATH, EEG_VIDEO, TEAM } from '../eeg/content';
 import type { Project } from '../types/index';
 import { IDS, personNode, projectNode } from './structuredData';
 import { siteUrl, SITE_URL } from './site';
@@ -109,6 +109,19 @@ export function eegStructuredData({ dateModified }: { dateModified?: string } = 
       },
       personNode(),
       { ...node, contributor: team, image: EEG_HEAD.image.url, isPartOf: { '@id': PAGE_ID } },
+      {
+        '@type': 'VideoObject',
+        '@id': `${PAGE_ID.replace('#page', '')}#video`,
+        name: EEG_VIDEO.name,
+        description: EEG_VIDEO.description,
+        thumbnailUrl: EEG_HEAD.image.url,
+        contentUrl: siteUrl(EEG_VIDEO.src),
+        uploadDate: EEG_VIDEO.uploadDate,
+        duration: EEG_VIDEO.duration,
+        inLanguage: 'en',
+        about: { '@id': node['@id'] },
+        isPartOf: { '@id': PAGE_ID },
+      },
     ],
   };
 }

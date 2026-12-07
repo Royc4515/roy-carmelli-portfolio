@@ -247,6 +247,8 @@ describe('/eeg page (dist/eeg.html)', () => {
     const project = nodes.find(n => n['@id'] === IDS.project('eeg-tug-of-war'))!;
     expect(project).toMatchObject({ '@type': 'SoftwareSourceCode', url: `${SITE_URL}/eeg`, codeRepository: 'https://github.com/yehogits/EEGgames' });
     expect(project.contributor).toHaveLength(3);
+    const video = nodes.find(n => n['@type'] === 'VideoObject')!;
+    expect(video).toMatchObject({ contentUrl: `${SITE_URL}/assets/eeg/tug-of-war-demo.mp4`, duration: 'PT43S' });
     expect(JSON.stringify(nodes)).not.toMatch(/[–—]|combat medic/i);
   });
 

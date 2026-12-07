@@ -1,10 +1,10 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import '@fontsource-variable/bricolage-grotesque/wdth.css';
 import { OptionShell } from '../options/shared/OptionShell';
 import { ArrowUpRight, Github } from '../options/shared/icons';
 import { useAmbience } from '../options/f/ambience';
 import { mainProjects } from '../options/shared/content';
-import { EEG_PAGE, EEG_REPO, EEG_VIDEO, LINK_TEAM, TEAM } from './content';
+import { chapterAt, EEG_PAGE, EEG_REPO, EEG_VIDEO, LINK_TEAM, TEAM } from './content';
 import { TugOfWar } from './TugOfWar';
 import '../options/f/f.css';
 import './eeg.css';
@@ -39,25 +39,59 @@ function TeamNames() {
   );
 }
 
-/** The demo recording, or its poster with a placeholder until the file exists. */
+/** The demo recording, with chapter buttons that jump into it. */
 function Demo() {
   const { image } = EEG_PAGE;
-  if (!EEG_VIDEO.src) {
-    return (
-      <figure className="eeg-video" data-placeholder="">
-        <img src={image.path} width={image.width} height={image.height} alt={image.alt} loading="lazy" decoding="async" />
-        <figcaption className="eeg-video__soon">[Demo video]</figcaption>
-      </figure>
-    );
-  }
+  const video = useRef<HTMLVideoElement>(null);
+  const [current, setCurrent] = useState(0);
+
+  const jump = (at: number) => {
+    const el = video.current;
+    if (!el) return;
+    el.currentTime = at;
+    // play() rejects when the browser blocks it (or in jsdom); the seek alone is still useful.
+    el.play()?.catch(() => {});
+  };
+
   return (
-    <figure className="eeg-video">
-      <video controls muted playsInline preload="metadata" poster={image.path} width={image.width} height={image.height}>
-        <source src={EEG_VIDEO.src} type="video/mp4" />
-        {EEG_VIDEO.captions && <track kind="captions" src={EEG_VIDEO.captions} srcLang="en" label="English" default />}
-      </video>
-    </figure>
+    <>
+      <figure className="eeg-video">
+        <video
+          ref={video}
+          controls
+          playsInline
+          preload="metadata"
+          poster={image.path}
+          width={image.width}
+          height={image.height}
+          aria-label={EEG_VIDEO.name}
+          onTimeUpdate={e => setCurrent(chapterAt(e.currentTarget.currentTime))}
+        >
+          <source src={EEG_VIDEO.src} type="video/mp4" />
+          <track kind="captions" src={EEG_VIDEO.captions} srcLang="en" label="English" default />
+        </video>
+      </figure>
+      <nav className="eeg-chapters" aria-label="Video chapters">
+        {EEG_VIDEO.chapters.map((chapter, i) => (
+          <button
+            key={chapter.label}
+            type="button"
+            className="eeg-chapter"
+            aria-current={i === current ? 'true' : undefined}
+            onClick={() => jump(chapter.at)}
+          >
+            <span className="eeg-chapter__time">{formatTime(chapter.at)}</span>
+            {chapter.label}
+          </button>
+        ))}
+      </nav>
+    </>
   );
+}
+
+function formatTime(seconds: number): string {
+  const s = Math.floor(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 /**
@@ -115,7 +149,11 @@ export default function EegPage() {
 
           <section className="of-card eeg-card eeg-card--wide" aria-labelledby="eeg-real-title">
             <p className="of-kicker">The real thing</p>
-            <h2 className="of-title eeg-h2" id="eeg-real-title">With the headset on</h2>
+            <h2 className="of-title eeg-h2" id="eeg-real-title">The desktop game, start to finish</h2>
+            <p className="eeg-note">
+              Recorded with the game's built-in simulated signal instead of a headset, so you can see every step:
+              calibration, a muscle freeze, a win and a loss.
+            </p>
             <Demo />
           </section>
 

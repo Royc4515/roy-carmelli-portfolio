@@ -15,7 +15,7 @@ export const EEG_PAGE = {
   /** Meta and OG description: short enough (~160 characters) to show whole in a search result. */
   description:
     'Tug of war with your brain: an EEG neurofeedback game for training focus, built in one day by a team of 3 at Bar-Ilan. Play the browser version.',
-  /** The game's own screenshot: the share card for this page, and the video's poster. */
+  /** The game's own screenshot: the share card for this page, and the video's poster and thumbnail. */
   image: { path: '/assets/eeg/screen_play.png', width: 1150, height: 760, alt: 'EEG Tug of War: Pixel Roy and a robot pulling a rope in a pixel-art forest, with the live focus plots below' },
 } as const;
 
@@ -38,14 +38,44 @@ export const TEAM: readonly TeamMember[] = [
  */
 export const LINK_TEAM = TEAM.every(member => Boolean(member.linkedin));
 
+export interface VideoChapter {
+  label: string;
+  /** Seconds into the video. */
+  at: number;
+}
+
 /**
- * The demo recording. Until the file is in public/assets/eeg/, `src` is null and the page
- * shows the poster with a "[Demo video]" placeholder instead of a broken player.
+ * The demo: our desktop game recorded start to finish with its built-in simulated signal (`--sim`),
+ * since we have no footage with the headset on. Calibration is sped up 10x, the rounds 2-3x; the
+ * corner badge and the captions say so. The sound is the game's own intro, then a synthesized bed.
+ * Chapter times match the cuts in the file, so re-check them whenever the video is re-cut.
  */
-export const EEG_VIDEO: { src: string | null; captions: string | null } = {
-  src: null,
-  captions: null,
-};
+export const EEG_VIDEO = {
+  src: '/assets/eeg/tug-of-war-demo.mp4',
+  captions: '/assets/eeg/tug-of-war-demo.en.vtt',
+  /** For the page's JSON-LD (ISO 8601). */
+  duration: 'PT43S',
+  uploadDate: '2026-12-07',
+  name: 'EEG Tug of War: the desktop game, start to finish',
+  description:
+    'Our EEG Tug of War desktop game recorded with its built-in simulated signal: signal check, muscle and rest calibration, a won round with a muscle freeze, and a lost round.',
+  chapters: [
+    { label: 'Intro', at: 0 },
+    { label: 'Calibration', at: 6.55 },
+    { label: 'Focus', at: 18.73 },
+    { label: 'Muscle freeze', at: 21.2 },
+    { label: 'Win and loss', at: 31.28 },
+  ] as readonly VideoChapter[],
+} as const;
+
+/** The index of the chapter playing at `time` (chapters are in order, the first at 0). */
+export function chapterAt(time: number): number {
+  let current = 0;
+  EEG_VIDEO.chapters.forEach((chapter, i) => {
+    if (time >= chapter.at) current = i;
+  });
+  return current;
+}
 
 /** Sprite sheet facts, from `POSES` in tug_of_war/tug_retro.py (sizes in sprite pixels). */
 export interface SpriteInfo {
