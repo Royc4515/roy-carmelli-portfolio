@@ -3,7 +3,7 @@ import '@fontsource-variable/bricolage-grotesque/wdth.css';
 import { OptionShell } from '../options/shared/OptionShell';
 import { ArrowUpRight, Github } from '../options/shared/icons';
 import { mainProjects } from '../options/shared/content';
-import { chapterAt, EEG_PAGE, EEG_REPO, EEG_VIDEO, LINK_TEAM, TEAM } from './content';
+import { chapterAt, EEG_PAGE, EEG_REPO, EEG_VIDEO, TEAM } from './content';
 import { Devices } from './Devices';
 import { holdHandlers, onVisible, prefersReducedMotion, useReveal } from './motion';
 import { HeroScene } from './HeroScene';
@@ -299,10 +299,10 @@ function MuscleGate() {
           <p className="eeg-kicker eeg-kicker--warn">Muscle-proof</p>
           <h2 className="eeg-h2" id="eeg-muscle-title">Squinting won't help.</h2>
           <p className="eeg-text eeg-text--lg">
-            Our first scores were too good to be true: we were partly measuring face muscles. So the game learns your muscle
-            noise in calibration, takes it out of the score, and freezes the rope while your face is tense.
+            To an electrode, a clenched jaw or a squint looks a lot like focus. The game learns your own muscle noise during
+            calibration, takes it out of the score, and freezes the rope while your face is tense.
           </p>
-          <p className="eeg-text">Only then did the results start to look real in our tests on ourselves.</p>
+          <p className="eeg-text">The only way to win is to actually focus.</p>
         </div>
         <div className="eeg-glass eeg-muscle__demo" data-reveal="" data-tense={tense ? '' : undefined}>
           <div className="eeg-stage__bar">
@@ -385,25 +385,34 @@ function formatTime(seconds: number): string {
 /* ── The team ────────────────────────────────────────────────────────────── */
 
 const initials = (name: string) => name.split(/[\s-]+/).map(part => part[0]).join('').slice(0, 2);
-const profileSite = (url: string) => (url.includes('github.com') ? 'GitHub' : 'LinkedIn');
-
 function Team() {
   return (
     <ul className="eeg-team">
       {TEAM.map((member, i) => (
         <li key={member.name} className="eeg-glass eeg-member" data-reveal="" style={{ '--i': i } as CSSProperties}>
           <span className="eeg-member__avatar" aria-hidden="true">{initials(member.name)}</span>
-          <p className="eeg-member__name">
-            {LINK_TEAM && member.profile ? (
-              <a href={member.profile} target="_blank" rel="noopener noreferrer">
-                {member.name}
-                <span className="opt-sr"> on {profileSite(member.profile)} (opens in a new tab)</span>
-              </a>
-            ) : (
-              member.name
-            )}
-          </p>
-          <p className="eeg-member__role">{member.role}</p>
+          <div className="eeg-member__body">
+            <p className="eeg-member__name">{member.name}</p>
+            <p className="eeg-member__role">{member.role}</p>
+          </div>
+          <ul className="eeg-member__links" aria-label={`${member.name} online`}>
+            {member.links.map(link => {
+              const external = /^https?:/.test(link.href);
+              return (
+                <li key={link.label}>
+                  <a
+                    className="eeg-member__link"
+                    href={link.href}
+                    {...(external && { target: '_blank', rel: 'noopener noreferrer' })}
+                    aria-label={`${member.name} on ${link.label}${external ? ' (opens in a new tab)' : ''}`}
+                  >
+                    {link.label}
+                    <span aria-hidden="true">{external ? '\u2197' : '\u2192'}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
         </li>
       ))}
     </ul>

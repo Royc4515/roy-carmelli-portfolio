@@ -47,12 +47,20 @@ describe('<EegPage>', () => {
     }
   });
 
-  it("credits the team evenly, every name linked to its member's profile", () => {
+  it('credits the team with each member\'s links, Roy\'s with GitHub and the portfolio too', () => {
     page();
     const list = screen.getByRole('heading', { level: 2, name: 'By three of us.' }).closest('section')!.querySelector('ul')!;
     const links = within(list).getAllByRole('link');
-    expect(links.map(a => [a.firstChild?.textContent, a.getAttribute('href')])).toEqual(TEAM.map(m => [m.name, m.profile]));
-    for (const a of links) expect(a).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(links.map(a => a.getAttribute('href'))).toEqual(TEAM.flatMap(m => m.links.map(l => l.href)));
+    for (const member of TEAM) {
+      for (const link of member.links) expect(within(list).getByRole('link', { name: new RegExp(`^${member.name} on ${link.label}`) })).toBeInTheDocument();
+    }
+    for (const a of links) {
+      // External profiles open in a new tab safely; the way back to the portfolio stays in this one.
+      if (a.getAttribute('href')!.startsWith('http')) expect(a).toHaveAttribute('rel', 'noopener noreferrer');
+      else expect(a).not.toHaveAttribute('target');
+    }
+    expect(within(list).getByRole('link', { name: /^Roy Carmelli on Portfolio/ })).toHaveAttribute('href', '/');
     expect(screen.getByText('Everything else we built and decided together.')).toBeInTheDocument();
   });
 

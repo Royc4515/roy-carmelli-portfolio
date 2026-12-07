@@ -820,7 +820,6 @@ html[data-option='f'] .eeg-page {
   background: none;
 }
 .eeg-member__avatar {
-  grid-row: span 2;
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -838,17 +837,48 @@ html[data-option='f'] .eeg-page {
   line-height: 1.2;
   letter-spacing: -0.03em;
 }
-.eeg-member__name a {
-  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
-  transition: background-size 0.3s var(--x-ease);
-}
-.eeg-member__name a:hover {
-  background-size: 100% 1px;
-}
 .eeg-member__role {
+  margin-top: 0.2rem;
   font-size: 0.9375rem;
   line-height: 1.4;
   color: var(--x-faint);
+}
+.eeg-member__links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.eeg-member__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  /* 44px: a comfortable thumb target, since most visitors come on a phone. */
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--x-line);
+  border-radius: 999px;
+  color: var(--x-soft);
+  font-family: var(--of-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition:
+    color 0.2s var(--x-ease),
+    border-color 0.2s var(--x-ease),
+    background-color 0.2s var(--x-ease);
+}
+.eeg-member__link:hover {
+  color: var(--x-ink);
+  border-color: var(--x-ink);
+}
+.eeg-member__link:focus-visible {
+  outline: 2px solid var(--x-beta);
+  outline-offset: 2px;
 }
 .eeg-made__note {
   margin: 2rem auto 0;
@@ -1117,8 +1147,10 @@ html[data-option='f'] .eeg-page {
     border-bottom: 0;
   }
   .eeg-member__avatar {
-    grid-row: auto;
     margin-bottom: 1.25rem;
+  }
+  .eeg-member__links {
+    margin-top: 1.25rem;
   }
 }
 @media (min-width: 60rem) {

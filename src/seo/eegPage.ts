@@ -83,7 +83,7 @@ export function eegStructuredData({ dateModified }: { dateModified?: string } = 
   const project = eegProject();
   const node = projectNode(project);
   // Every member by name, Roy by his Person node, so the team credit is the same in the data.
-  const team = TEAM.map(member => (member.name === bio.name ? { '@id': IDS.person } : { '@type': 'Person', name: member.name, ...(member.profile && { url: member.profile }) }));
+  const team = TEAM.map(member => (member.name === bio.name ? { '@id': IDS.person } : { '@type': 'Person', name: member.name, ...(member.links[0] && { url: member.links[0].href }) }));
   return {
     '@context': 'https://schema.org',
     '@graph': [

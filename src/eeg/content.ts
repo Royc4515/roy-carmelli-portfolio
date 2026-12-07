@@ -2,7 +2,7 @@ import { bio } from '../data/bio';
 
 /**
  * Copy and settings for the EEG Tug of War page at /eeg. A team project: the page says "we"
- * throughout and credits the three of us evenly (no one is singled out, Roy included).
+ * throughout and credits the three of us evenly.
  * Every claim here is backed by github.com/yehogits/EEGgames (tug_of_war/README.md).
  */
 
@@ -19,27 +19,38 @@ export const EEG_PAGE = {
   image: { path: '/assets/eeg/screen_play.png', width: 1150, height: 760, alt: 'EEG Tug of War: Pixel Roy and a robot pulling a rope in a pixel-art forest, with the live focus plots below' },
 } as const;
 
+export interface ProfileLink {
+  label: 'LinkedIn' | 'GitHub' | 'Portfolio';
+  /** An absolute URL, or a path on this site (opened in the same tab). */
+  href: string;
+}
+
 export interface TeamMember {
   name: string;
   /** What this member led; everything else the team built and decided together. */
   role: string;
-  /** A public profile: LinkedIn, or GitHub for a member without one. */
-  profile?: string;
+  /** Public profiles, the main one first (it is also the member's url in the JSON-LD). */
+  links: readonly ProfileLink[];
 }
 
-/** Credit order as agreed with the team. */
-export const TEAM: readonly TeamMember[] = [
-  { name: 'Peleg Abraham-Oz', role: 'The focus equation', profile: 'https://www.linkedin.com/in/peleg-abraham-oz' },
-  // No LinkedIn found (Dec 2026); his GitHub, where the game lives, as agreed with Roy.
-  { name: 'Yehonatan Erez', role: 'The first prototype', profile: 'https://github.com/yehogits' },
-  { name: 'Roy Carmelli', role: "Real-data analysis and the game's look", profile: bio.linkedin },
-];
-
 /**
- * Names become links only once every member has a URL: linking one name and not the others
- * would single that person out, which the even credit rule forbids.
+ * Credit order as agreed with the team. Roy's card carries his GitHub and the way back to his
+ * portfolio too, at his request (Dec 2026): this page lives on his site.
  */
-export const LINK_TEAM = TEAM.every(member => Boolean(member.profile));
+export const TEAM: readonly TeamMember[] = [
+  { name: 'Peleg Abraham-Oz', role: 'The focus equation', links: [{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/peleg-abraham-oz' }] },
+  // No LinkedIn found (Dec 2026); his GitHub, where the game lives, as agreed with Roy.
+  { name: 'Yehonatan Erez', role: 'The first prototype', links: [{ label: 'GitHub', href: 'https://github.com/yehogits' }] },
+  {
+    name: bio.name,
+    role: "Real-data analysis and the game's look",
+    links: [
+      { label: 'LinkedIn', href: bio.linkedin },
+      { label: 'GitHub', href: bio.github },
+      { label: 'Portfolio', href: '/' },
+    ],
+  },
+];
 
 export interface VideoChapter {
   label: string;
