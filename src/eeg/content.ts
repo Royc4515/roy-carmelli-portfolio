@@ -21,22 +21,23 @@ export const EEG_PAGE = {
 
 export interface TeamMember {
   name: string;
-  /** LinkedIn profile, when known. */
-  linkedin?: string;
+  /** A public profile: LinkedIn, or GitHub for a member without one. */
+  profile?: string;
 }
 
 /** Credit order as agreed with the team. */
 export const TEAM: readonly TeamMember[] = [
-  { name: 'Peleg Abraham-Oz', linkedin: 'https://www.linkedin.com/in/peleg-abraham-oz' },
-  { name: 'Yehonatan Erez' },
-  { name: 'Roy Carmelli', linkedin: bio.linkedin },
+  { name: 'Peleg Abraham-Oz', profile: 'https://www.linkedin.com/in/peleg-abraham-oz' },
+  // No LinkedIn found (Dec 2026); his GitHub, where the game lives, as agreed with Roy.
+  { name: 'Yehonatan Erez', profile: 'https://github.com/yehogits' },
+  { name: 'Roy Carmelli', profile: bio.linkedin },
 ];
 
 /**
  * Names become links only once every member has a URL: linking one name and not the others
  * would single that person out, which the even credit rule forbids.
  */
-export const LINK_TEAM = TEAM.every(member => Boolean(member.linkedin));
+export const LINK_TEAM = TEAM.every(member => Boolean(member.profile));
 
 export interface VideoChapter {
   label: string;

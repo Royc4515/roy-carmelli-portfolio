@@ -28,8 +28,8 @@ function TeamNames() {
       {TEAM.map((member, i) => (
         <Fragment key={member.name}>
           {i > 0 && (i === TEAM.length - 1 ? ' and ' : ', ')}
-          {LINK_TEAM && member.linkedin ? (
-            <a href={member.linkedin} target="_blank" rel="noopener noreferrer">{member.name}</a>
+          {LINK_TEAM && member.profile ? (
+            <a href={member.profile} target="_blank" rel="noopener noreferrer">{member.name}</a>
           ) : (
             member.name
           )}

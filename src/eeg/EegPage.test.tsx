@@ -41,14 +41,15 @@ describe('<EegPage>', () => {
     expect(screen.getByRole('link', { name: /All work/ }).getAttribute('href')).toMatch(/^\/#project-/);
   });
 
-  it('credits the team evenly, unlinked until every member has a profile URL', () => {
+  it("credits the team evenly, every name linked to its member's profile", () => {
     page();
     const credit = screen.getByText(/^Built by/);
     expect(credit.textContent).toBe(
       'Built by Peleg Abraham-Oz, Yehonatan Erez and Roy Carmelli at the BCI Workshop, Gonda Brain Research Center, Bar-Ilan University.',
     );
-    const linked = within(credit).queryAllByRole('link');
-    expect(linked.length === 0 || linked.length === TEAM.length).toBe(true);
+    const linked = within(credit).getAllByRole('link');
+    expect(linked.map(a => [a.textContent, a.getAttribute('href')])).toEqual(TEAM.map(m => [m.name, m.profile]));
+    for (const a of linked) expect(a).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('plays the demo with captions, and its chapter buttons seek into it', () => {
