@@ -25,9 +25,14 @@ export const TUG = {
   /** Faster than the rise: attention slips quicker than it builds. */
   releaseRate: 1.1,
   releaseNoise: 0.04,
-  /** The robot's pull: a steady middle force that a held button beats and a released one loses
-   *  to, with a slow wobble (period 2π x 0.8 s, about 5 s) so the rope never moves at one speed. */
-  cpuBase: 1.25,
+  /** The robot's pull: a steady force plus a slow wobble (period 2π x 0.8 s, about 5 s) so the
+   *  rope never moves at one speed. Like the real game, it gets stronger with every round won,
+   *  over 10 levels: level 1 loses to any steady hold in a few seconds, level 8 or 9 only to a hold
+   *  that lasts most of the round, and level 10 pulls harder than a held button can (2.8 + wobble
+   *  against `holdTarget` 2.7), so it is unwinnable, as the real game's top level is. */
+  levels: 10,
+  cpuStart: 1.0,
+  cpuPerLevel: 0.2,
   cpuSwing: 0.3,
   cpuPeriodMs: 800,
   /** Rope speed per unit of force difference per second. Twice the real game's 0.07, because a
@@ -47,6 +52,9 @@ export const TUG = {
 
 export type Phase = 'ready' | 'playing' | 'won' | 'lost';
 
+/** The robot's steady pull at a level (1..TUG.levels). */
+export const cpuBase = (level: number): number => TUG.cpuStart + (level - 1) * TUG.cpuPerLevel;
+
 export interface TugState {
   phase: Phase;
   /** Game clock in ms since the round started; runs while frozen (the robot keeps pulling). */
@@ -64,25 +72,33 @@ export interface TugState {
   frozenUntil: number | null;
   /** True once any round has frozen: the page then points at the real game's fix. */
   everFroze: boolean;
+  /** 1..TUG.levels: the robot's strength. */
+  level: number;
 }
 
-export function createState(everFroze = false): TugState {
+export function createState(everFroze = false, level = 1): TugState {
   return {
     phase: 'ready',
     clock: 0,
     timeLeftMs: TUG.roundMs,
     focus: 0,
-    cpu: TUG.cpuBase,
+    cpu: cpuBase(level),
     rope: 0,
     holding: false,
     presses: [],
     frozenUntil: null,
     everFroze,
+    level,
   };
 }
 
+/** A win sends the robot up a level (it stays at the top); a loss replays the same level. */
+export function nextLevel(state: TugState): number {
+  return state.phase === 'won' ? Math.min(TUG.levels, state.level + 1) : state.level;
+}
+
 export function startRound(state: TugState): TugState {
-  return { ...createState(state.everFroze), phase: 'playing' };
+  return { ...createState(state.everFroze, nextLevel(state)), phase: 'playing' };
 }
 
 export const isFrozen = (state: TugState): boolean =>
@@ -128,7 +144,7 @@ export function step(state: TugState, dtMs: number, rand: () => number = Math.ra
     0,
     TUG.maxForce,
   );
-  const cpu = TUG.cpuBase + TUG.cpuSwing * Math.sin(clock / TUG.cpuPeriodMs);
+  const cpu = cpuBase(state.level) + TUG.cpuSwing * Math.sin(clock / TUG.cpuPeriodMs);
 
   // Rope and timer stop while frozen, exactly as in the real game's artifact windows.
   const rope = frozen ? state.rope : clamp(state.rope + TUG.ropeGain * (focus - cpu) * dt, -1, 1);

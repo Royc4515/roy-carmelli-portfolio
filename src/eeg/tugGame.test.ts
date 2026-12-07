@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   TUG,
   banner,
+  cpuBase,
   createState,
   isFrozen,
   poses,
@@ -123,7 +124,7 @@ describe('round end', () => {
   });
 
   it('ends at the bell with the rope short of either end', () => {
-    const last = { timeLeftMs: TUG.stepMs, focus: TUG.cpuBase, holding: true };
+    const last = { timeLeftMs: TUG.stepMs, focus: cpuBase(1), holding: true };
     const ahead = step(playing({ ...last, rope: 0.4 }), TUG.stepMs, still);
     expect(ahead).toMatchObject({ timeLeftMs: 0, phase: 'won' });
     expect(Math.abs(ahead.rope)).toBeLessThan(1);
@@ -144,6 +145,29 @@ describe('round end', () => {
     expect(banner(lost)).toBe('The robot wins');
     const again = startRound({ ...lost, everFroze: true });
     expect(again).toMatchObject({ phase: 'playing', rope: 0, timeLeftMs: TUG.roundMs, everFroze: true });
+  });
+});
+
+describe('levels', () => {
+  const holdAt = (level: number) => run(press(playing({ level, cpu: cpuBase(level) })), TUG.roundMs);
+
+  it('sends the robot up a level after a win, and replays the level after a loss', () => {
+    const won = run(press(playing()), TUG.roundMs);
+    expect(startRound(won).level).toBe(2);
+    const lost = run(playing({ level: 4 }), TUG.roundMs);
+    expect(startRound(lost).level).toBe(4);
+    expect(startRound({ ...won, level: TUG.levels }).level).toBe(TUG.levels);
+  });
+
+  it('gets harder: a steady hold wins fast at level 1, takes most of the round at 8, never wins at 10', () => {
+    const early = holdAt(1);
+    const late = holdAt(8);
+    expect(early.phase).toBe('won');
+    expect(late.phase).toBe('won');
+    // Time spent: the higher level takes far longer to pull across.
+    expect(TUG.roundMs - late.timeLeftMs).toBeGreaterThan(2 * (TUG.roundMs - early.timeLeftMs));
+    expect(TUG.roundMs - late.timeLeftMs).toBeGreaterThan(TUG.roundMs / 2);
+    expect(holdAt(TUG.levels).phase).toBe('lost');
   });
 });
 

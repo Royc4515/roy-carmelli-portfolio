@@ -8,6 +8,7 @@ import {
   poses,
   press,
   release,
+  nextLevel,
   startRound,
   step,
   tension,
@@ -123,8 +124,9 @@ export function TugOfWar({ onFreeze }: { onFreeze?: () => void }) {
     setState(s => {
       if (s.phase === 'playing') return press(s);
       if (s.phase !== 'ready' && performance.now() - endedAt.current < RESTART_LOCK_MS) return s;
-      // The finger that starts the round is already holding: it counts from the first step.
-      return press(startRound(s));
+      // The finger that starts the round is already holding: it counts from the first step. It is
+      // not a press, though: counted as one it flashed the face-tension meter at every start.
+      return { ...startRound(s), holding: true };
     });
   const up = () => setState(release);
 
@@ -154,17 +156,31 @@ export function TugOfWar({ onFreeze }: { onFreeze?: () => void }) {
   const flagY = (robotHand.y + royHand.y) / 2;
   const seconds = Math.ceil(state.timeLeftMs / 1000);
   const faceTension = tension(state);
-  const label = playing ? 'Hold to focus' : state.phase === 'ready' ? 'Start' : 'Play again';
+  const label = playing
+    ? 'Hold to focus'
+    : state.phase === 'ready'
+      ? 'Start'
+      : state.phase === 'won' && state.level < TUG.levels
+        ? 'Next level'
+        : 'Play again';
+  // The level the button will play: after a win that is already the next one.
+  const shownLevel = playing ? state.level : nextLevel(state);
 
   return (
     <div className="eeg-game" data-phase={state.phase} data-frozen={frozen ? '' : undefined}>
       <div className="eeg-hud">
         {/* The robot only pulls once the round is on; a full bar before Start read as a head start. */}
         <ForceMeter label="Robot" value={state.phase === 'ready' ? 0 : state.cpu} side="robot" />
-        <p className="eeg-timer">
-          <span className="opt-sr">Time left: </span>
-          {`0:${String(seconds).padStart(2, '0')}`}
-        </p>
+        <div className="eeg-timer">
+          <p>
+            <span className="opt-sr">Time left: </span>
+            {`0:${String(seconds).padStart(2, '0')}`}
+          </p>
+          <p className="eeg-level">
+            Level {shownLevel}
+            <span className="opt-sr"> of {TUG.levels}</span>
+          </p>
+        </div>
         <ForceMeter label="Your focus" value={state.focus} side="you" />
       </div>
 

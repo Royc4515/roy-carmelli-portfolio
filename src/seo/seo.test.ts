@@ -230,6 +230,10 @@ describe('/eeg page (dist/eeg.html)', () => {
     // The dark page must not flash the home page's blue browser bar while it loads.
     expect(meta(doc, 'meta[name="theme-color"]')).toBe(EEG_HEAD.themeColor);
     expect(EEG_HEAD.themeColor).toMatch(/^#[0-9a-f]{6}$/);
+    // The home page's pixel font is not preloaded here; the page's own fonts still are.
+    const preloads = [...doc.querySelectorAll('link[rel="preload"][as="font"]')].map(l => l.getAttribute('href'));
+    expect(preloads).not.toContain('/fonts/press-start-2p-latin-400.woff2');
+    expect(preloads).toContain('/fonts/ibm-plex-mono-latin-500.woff2');
     // The rest of the template (boot card, theme script, icons) is kept.
     expect(doc.getElementById('boot')).not.toBeNull();
     expect(EEG_HEAD.description.length).toBeLessThanOrEqual(170);

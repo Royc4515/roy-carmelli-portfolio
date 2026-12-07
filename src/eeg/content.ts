@@ -17,8 +17,9 @@ export const EEG_PAGE = {
   /** Meta and OG description: short enough (~160 characters) to show whole in a search result. */
   description:
     'Tug of war with your brain: an EEG neurofeedback game for training focus, built in one day by a team of 3 at Bar-Ilan. Play the browser version.',
-  /** The game's own screenshot: the share card for this page, and the video's poster and thumbnail. */
-  image: { path: '/assets/eeg/screen_play.png', width: 1150, height: 760, alt: 'EEG Tug of War: Pixel Roy and a robot pulling a rope in a pixel-art forest, with the live focus plots below' },
+  /** The share card: the hero scene, cut to the 1.91:1 that social apps show uncropped. A new
+   *  picture gets a new file name, since those apps cache by URL. */
+  image: { path: '/assets/eeg/og-eeg.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: 'EEG Tug of War: Pixel Roy and a robot pulling a rope in a pixel-art forest' },
 } as const;
 
 export interface ProfileLink {
@@ -69,7 +70,8 @@ export interface VideoChapter {
 export const EEG_VIDEO = {
   src: '/assets/eeg/tug-of-war-demo.mp4',
   /** The real game's screen (quantised to 128 colours: a third of the size, no visible change). */
-  poster: { path: '/assets/eeg/screen_play.png', width: 1150, height: 760 },
+  /** The hero scene at the video's own 1150x760, so the box does not letterbox it. */
+  poster: { path: '/assets/eeg/demo-poster.jpg', width: 1150, height: 760 },
   captions: '/assets/eeg/tug-of-war-demo.en.vtt',
   /** For the page's JSON-LD (ISO 8601). */
   duration: 'PT43S',

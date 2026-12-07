@@ -66,18 +66,18 @@ function Hero() {
     <section id="top" className="eeg-hero" ref={host} data-holding={holding ? '' : undefined} onPointerDown={onFieldDown} aria-labelledby="eeg-title">
       <HeroScene holding={holding} host={host} readout={readout} mood={mood} />
       <div className="eeg-hero__inner">
-        <p className="eeg-eyebrow eeg-rise" style={{ '--w': 0 } as CSSProperties}>A neurofeedback game</p>
+        <p className="eeg-eyebrow eeg-rise" style={{ '--w': 0 } as CSSProperties}>A neurofeedback game, built in one day</p>
         <h1 className="eeg-h1 eeg-rise" id="eeg-title" style={{ '--w': 1 } as CSSProperties}>
           <span className="eeg-h1__line">Tug of war</span> <span className="eeg-h1__line eeg-h1__soft">with your brain.</span>
         </h1>
         <div className="eeg-hero__side eeg-rise" style={{ '--w': 2 } as CSSProperties}>
           <p className="eeg-lede">
-            Focus, and the rope comes your way. Drift, and the robot takes it. Two electrodes on your forehead turn your
-            brainwaves into a focus score, four times a second.
+            Focus, and the rope comes your way. Drift, and the robot takes it. Your brainwaves are the only
+            controller.
           </p>
           <div className="eeg-cta">
-            <a className="eeg-btn eeg-btn--primary" href="#play">Play now, no headset needed</a>
-            <a className="eeg-link" href="#demo">Watch the real game <span aria-hidden="true">&rarr;</span></a>
+            <a className="eeg-btn eeg-btn--primary" href="#game">Play now, no headset needed</a>
+            <a className="eeg-link" href="#demo">Watch the desktop game <span aria-hidden="true">&rarr;</span></a>
           </div>
         </div>
       </div>
@@ -87,7 +87,7 @@ function Hero() {
           Hold to focus
         </button>
         <p className="eeg-readout">
-          <span className="eeg-readout__k">Focus score</span>
+          <span className="eeg-readout__k">Focus score (demo)</span>
           <span className="eeg-readout__row">
             <span className="eeg-readout__v" ref={readout}>-0.35</span>
             <span className="eeg-readout__s" ref={mood}>Drifting</span>
@@ -100,10 +100,11 @@ function Hero() {
 
 /* ── The spec strip: what it runs on, in plain words ─────────────────────── */
 
+// What the steps below do not already say: who, where, on what. The signal itself is How it works.
 const SPECS = [
-  { k: 'Hardware', v: 'OpenBCI Ganglion, two forehead electrodes' },
-  { k: 'Focus score', v: 'Beta against alpha and theta, four times a second' },
-  { k: 'Calibration', v: 'Your own 90-second rest, plus a muscle check' },
+  { k: 'Built', v: "In one day, by three of us, at Bar-Ilan's BCI workshop" },
+  { k: 'Hardware', v: 'OpenBCI Ganglion board, forehead EEG' },
+  { k: 'Software', v: 'Python, NumPy, SciPy and PyQt6 over Lab Streaming Layer' },
   { k: 'Opponent', v: 'A robot with 10 levels, from unlosable to unwinnable' },
 ] as const;
 
@@ -118,7 +119,6 @@ function Specs() {
           </div>
         ))}
       </dl>
-      <p className="eeg-specs__stack">Built with Python, NumPy, SciPy and PyQt6, streaming over Lab Streaming Layer.</p>
     </section>
   );
 }
@@ -126,7 +126,7 @@ function Specs() {
 /* ── Why: a statement that lights up as it is read ───────────────────────── */
 
 const WHY =
-  'Focus is hard to hold and harder to see. Breathing apps and heart-rate trackers work through the body. We wanted feedback from the brain itself, so you can watch your focus as it happens and practise holding it.';
+  'Focus is hard to hold and harder to see. Breathing apps and heart-rate trackers work through the body. We wanted feedback from the brain itself: a live score you can watch move, and learn to push up.';
 
 function ScrollWords({ text }: { text: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
@@ -141,8 +141,9 @@ function ScrollWords({ text }: { text: string }) {
       raf = 0;
       const r = el.getBoundingClientRect();
       const vh = window.innerHeight || 1;
-      // From the paragraph's top at 85% of the screen to its bottom at 45%.
-      const p = Math.max(0, Math.min(1, (vh * 0.85 - r.top) / (r.height + vh * 0.4)));
+      // From the paragraph's top at 85% of the screen to its bottom at 65%: the whole sentence is lit
+      // while it is still in view, not only once it has nearly left.
+      const p = Math.max(0, Math.min(1, (vh * 0.85 - r.top) / (r.height + vh * 0.2)));
       const next = Math.round(p * spans.length);
       if (next === lit) return;
       lit = next;
@@ -187,7 +188,7 @@ const STEPS: readonly { mode: ScopeMode; n: string; title: string; text: string;
     mode: 'score',
     n: '02',
     title: 'Score',
-    text: 'Four times a second, the game weighs your beta waves against alpha and theta and compares the result with your own 90-second rest. Above zero means more focused than at rest.',
+    text: 'Four times a second, the game weighs your beta waves against alpha and theta and compares the result with your own 90-second rest. Above zero means more engaged than at rest. It is an estimate, not a mind reader, and in our tests on ourselves the results looked real.',
     labels: [['Theta', 0.24], ['Alpha', 0.53], ['Beta', 0.82]],
   },
   {
@@ -199,22 +200,47 @@ const STEPS: readonly { mode: ScopeMode; n: string; title: string; text: string;
   },
 ];
 
+/**
+ * Where a step becomes current. Beside the stage (wide screens) that is the middle of the screen. On
+ * phones and tablets the sticky stage sits above the steps and covers the middle, so the line goes
+ * just under it: the step you are reading below the stage is the one it shows.
+ */
+function stepLine(stage: HTMLElement | null): string {
+  const vh = window.innerHeight;
+  const middle = '-48% 0px -48% 0px';
+  if (!stage || getComputedStyle(stage).position !== 'sticky') return middle;
+  const box = stage.getBoundingClientRect();
+  const stacked = box.width > window.innerWidth * 0.8;
+  const top = (parseFloat(getComputedStyle(stage).top) || 0) + box.height + 32;
+  if (!stacked || vh - top < 120) return middle;
+  return `-${Math.round(top)}px 0px -${Math.round(vh - top - 2)}px 0px`;
+}
+
 function HowItWorks() {
   const [active, setActive] = useState(0);
   const stepRefs = useRef<(HTMLElement | null)[]>([]);
+  const stageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
-    // A step is current while it crosses the middle of the screen.
-    const io = new IntersectionObserver(
-      entries => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(Number((entry.target as HTMLElement).dataset.step));
-        }
-      },
-      { rootMargin: '-48% 0px -48% 0px' },
-    );
-    for (const el of stepRefs.current) if (el) io.observe(el);
-    return () => io.disconnect();
+    let io: IntersectionObserver | null = null;
+    const watch = () => {
+      io?.disconnect();
+      io = new IntersectionObserver(
+        entries => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) setActive(Number((entry.target as HTMLElement).dataset.step));
+          }
+        },
+        { rootMargin: stepLine(stageRef.current) },
+      );
+      for (const el of stepRefs.current) if (el) io.observe(el);
+    };
+    watch();
+    window.addEventListener('resize', watch);
+    return () => {
+      window.removeEventListener('resize', watch);
+      io?.disconnect();
+    };
   }, []);
   const step = STEPS[active];
 
@@ -225,7 +251,7 @@ function HowItWorks() {
         <h2 className="eeg-h2" id="eeg-how-title">Brainwaves in. Rope out.</h2>
       </header>
       <div className="eeg-how__grid">
-        <div className="eeg-stage">
+        <div className="eeg-stage" ref={stageRef}>
           <div className="eeg-glass eeg-stage__frame">
             <div className="eeg-stage__bar">
               <span className="eeg-stage__chip">{step.n} · {step.title}</span>
@@ -280,9 +306,9 @@ function MuscleGate() {
           <p className="eeg-kicker eeg-kicker--warn">Muscle guard</p>
           <h2 className="eeg-h2" id="eeg-muscle-title">Squinting won't help.</h2>
           <p className="eeg-text eeg-text--lg">
-            A clenched jaw or a squint fills the electrodes with fast muscle noise, and to a focus score that noise looks
-            like focus. So calibration learns your own muscle noise, the game subtracts it from your score, and the rope
-            freezes while your face is tense.
+            A clenched jaw or a squint floods the electrodes with fast muscle noise, and that noise looks a lot like
+            focus. So calibration learns your muscle noise, the game subtracts it, and the rope freezes while your face
+            is tense.
           </p>
           <p className="eeg-text">Clench, and you get a frozen rope, not a win.</p>
         </div>
@@ -309,9 +335,14 @@ function MuscleGate() {
 
 /* ── The demo recording ──────────────────────────────────────────────────── */
 
+/** The demo's length, from its ISO 8601 duration (one source for the page and the JSON-LD). */
+const VIDEO_SECONDS = Number(/^PT(\d+)S$/.exec(EEG_VIDEO.duration)?.[1] ?? 0);
+
 function Demo() {
   const video = useRef<HTMLVideoElement>(null);
   const [current, setCurrent] = useState(0);
+  // A big play button over the poster until the video first plays; the native one is small.
+  const [started, setStarted] = useState(false);
 
   const jump = (at: number) => {
     const el = video.current;
@@ -336,10 +367,20 @@ function Demo() {
           height={EEG_VIDEO.poster.height}
           aria-label={EEG_VIDEO.name}
           onTimeUpdate={e => setCurrent(chapterAt(e.currentTarget.currentTime))}
+          onPlay={() => setStarted(true)}
         >
           <source src={EEG_VIDEO.src} type="video/mp4" />
           <track kind="captions" src={EEG_VIDEO.captions} srcLang="en" label="English" default />
         </video>
+        {!started && (
+          <button type="button" className="eeg-video__play" onClick={() => jump(0)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5.5v13l10.5-6.5z" />
+            </svg>
+            Play the demo{' '}
+            <span className="eeg-video__len">{formatTime(VIDEO_SECONDS)}</span>
+          </button>
+        )}
       </figure>
       <div className="eeg-chapters" role="group" aria-label="Video chapters" data-reveal="">
         {EEG_VIDEO.chapters.map((chapter, i) => (
@@ -366,6 +407,11 @@ function formatTime(seconds: number): string {
 
 /* ── The team ────────────────────────────────────────────────────────────── */
 
+/** How a screen reader names a profile pill: "Peleg Abraham-Oz on LinkedIn", "Roy Carmelli's portfolio". */
+function linkName(name: string, label: string): string {
+  return label === 'Portfolio' ? `${name}'s portfolio` : `${name} on ${label}`;
+}
+
 function Team() {
   return (
     <ul className="eeg-team">
@@ -385,7 +431,7 @@ function Team() {
                     className="eeg-member__link"
                     href={link.href}
                     {...(external && { target: '_blank', rel: 'noopener noreferrer' })}
-                    aria-label={`${member.name} on ${link.label}${external ? ' (opens in a new tab)' : ''}`}
+                    aria-label={`${linkName(member.name, link.label)}${external ? ' (opens in a new tab)' : ''}`}
                   >
                     {link.label}
                     <span aria-hidden="true">{external ? '\u2197' : '\u2192'}</span>
@@ -449,7 +495,7 @@ export default function EegPage() {
               <a href="#demo">Watch it</a>
               <a href="#next">Where it's going</a>
             </nav>
-            <a className="eeg-btn eeg-btn--primary eeg-btn--sm" href="#play">Play</a>
+            <a className="eeg-btn eeg-btn--primary eeg-btn--sm" href="#game">Play</a>
           </div>
         </header>
 
@@ -458,29 +504,29 @@ export default function EegPage() {
 
           <Specs />
 
-          <section id="why" className="eeg-section eeg-why eeg-paper" aria-labelledby="eeg-why-title">
-            <h2 className="eeg-kicker" id="eeg-why-title">Why</h2>
-            <ScrollWords text={WHY} />
-          </section>
-
           <section id="play" className="eeg-section eeg-play" aria-labelledby="eeg-play-title">
             <header className="eeg-head" data-reveal="">
               <p className="eeg-kicker">Try it</p>
               <h2 className="eeg-h2" id="eeg-play-title">No headset? Your finger will do.</h2>
               <p className="eeg-text">
-                In the browser, a button stands in for the headset. Hold it to focus, let go to drift, and pull the robot
-                across the line before the 30 seconds run out.
+                In the browser, a button stands in for the headset. Hold to focus, let go to drift. Win a round and the
+                robot gets stronger.
               </p>
             </header>
-            <div className="eeg-glass eeg-device" data-reveal="">
+            <div className="eeg-glass eeg-device" id="game" data-reveal="">
               <TugOfWar onFreeze={onFreeze} />
               {froze && (
                 <p className="eeg-callback" role="note">
                   That was the muscle guard: the real game freezes the rope while your jaw or brow is tense.{' '}
-                  <a href="#muscle">How it works</a>
+                  <a href="#muscle">See the muscle guard</a>
                 </p>
               )}
             </div>
+          </section>
+
+          <section id="why" className="eeg-section eeg-why eeg-paper" aria-labelledby="eeg-why-title">
+            <h2 className="eeg-kicker" id="eeg-why-title">Why we built it</h2>
+            <ScrollWords text={WHY} />
           </section>
 
           <HowItWorks />
@@ -491,8 +537,8 @@ export default function EegPage() {
               <p className="eeg-kicker">The real game</p>
               <h2 className="eeg-h2" id="eeg-demo-title">Watch it run.</h2>
               <p className="eeg-text">
-                Our desktop game, start to finish, on its built-in simulated signal: calibration, a muscle freeze, a win and
-                a loss.
+                Our desktop game, start to finish, on its built-in simulated signal and sped up in places: calibration, a
+                muscle freeze, a win and a loss.
               </p>
             </header>
             <Demo />
@@ -504,7 +550,7 @@ export default function EegPage() {
               <h2 className="eeg-h2" id="eeg-next-title">From the lab to your ears.</h2>
               <p className="eeg-text">
                 Today it takes two forehead electrodes and a research board. EEG headphones and earbuds already exist, and
-                the goal is a focus game like this on a headset you would wear anyway.
+                a game like this belongs on a headset you would wear anyway.
               </p>
             </header>
             <Devices />

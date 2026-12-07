@@ -54,7 +54,7 @@ export function HeroScene({ holding, host, readout, mood }: HeroSceneProps) {
     const still = prefersReducedMotion();
     const narrow = window.matchMedia?.(NARROW_QUERY);
     const rope = () => (narrow?.matches ? ROPE.narrow : ROPE.wide);
-    const s = { level: 0, rope: rope().rest as number, t: 0, shown: '', mood: '' };
+    const s = { level: 0, rope: rope().rest as number, t: 0, shown: '', mood: '', focus: '' };
     let raf = 0;
     let last = 0;
     let visible = false;
@@ -69,8 +69,14 @@ export function HeroScene({ holding, host, readout, mood }: HeroSceneProps) {
       s.t += dt;
       const { level: L, t } = s;
 
-      host.current?.style.setProperty('--focus', L.toFixed(3));
-      const score = -0.35 + L * 2.55 + (still ? 0 : Math.sin(t * 2.7) * 0.05 * (0.4 + L));
+      // Only on change: --focus restyles the whole hero, and an idle page must not do that every frame.
+      const focus = L.toFixed(2);
+      if (focus !== s.focus) {
+        host.current?.style.setProperty('--focus', focus);
+        s.focus = focus;
+      }
+      // The live wobble only while there is focus to wobble; at rest the number holds still (and costs no layout).
+      const score = -0.35 + L * 2.55 + (still || L < 0.02 ? 0 : Math.sin(t * 2.7) * 0.05 * (0.4 + L));
       const text = `${score >= 0 ? '+' : ''}${score.toFixed(2)}`;
       if (text !== s.shown && readout.current) {
         readout.current.textContent = text;
@@ -97,6 +103,7 @@ export function HeroScene({ holding, host, readout, mood }: HeroSceneProps) {
         pts.push(`${x.toFixed(2)},${y.toFixed(2)}`);
       }
       ropeRef.current?.setAttribute('points', pts.join(' '));
+      ropeRef.current?.parentElement?.setAttribute('data-live', '');
       flagRef.current?.setAttribute('transform', `translate(${mid.x.toFixed(2)} ${mid.y.toFixed(2)})`);
     };
     const tick = (now: number) => {

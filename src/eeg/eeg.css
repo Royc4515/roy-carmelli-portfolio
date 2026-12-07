@@ -10,7 +10,8 @@
 html[data-option='f']:has(.eeg-page) {
   --o-bg: oklch(12.5% 0.008 150);
   --o-fg: oklch(95% 0.008 90);
-  --o-scroll-pad: 80px;
+  /* don't touch / the nav's height: any more and an anchor jump shows a strip of the section above */
+  --o-scroll-pad: 61px;
   --o-scroll-thumb: oklch(100% 0 0 / 0.18);
 }
 
@@ -264,7 +265,8 @@ html[data-option='f'] .eeg-page {
 }
 .eeg-nav[data-scrolled] {
   border-bottom-color: var(--x-line);
-  background: oklch(12.5% 0.008 150 / 0.82);
+  /* Nearly opaque: at 0.82 the copy scrolling under it read through the bar. */
+  background: oklch(12.5% 0.008 150 / 0.94);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -396,6 +398,10 @@ html[data-option='f'] .eeg-page {
   position: absolute;
   inset: 0;
 }
+/* The rope is drawn by script; without it (no-JS readers) an empty rope left its flag adrift. */
+.eeg-scene__rope:not([data-live]) {
+  visibility: hidden;
+}
 .eeg-scene__rope {
   position: absolute;
   inset: 0;
@@ -474,7 +480,7 @@ html[data-option='f'] .eeg-page {
   line-height: 1.2;
 }
 .eeg-readout__k {
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   color: var(--x-faint);
 }
 .eeg-readout__row {
@@ -574,7 +580,7 @@ html[data-option='f'] .eeg-page {
   letter-spacing: -0.04em;
 }
 .eeg-statement[data-scroll] .eeg-sw {
-  color: oklch(17% 0.01 150 / 0.16);
+  color: oklch(17% 0.01 150 / 0.3);
   transition: color 0.35s ease;
 }
 .eeg-statement[data-scroll] .eeg-sw[data-lit] {
@@ -631,7 +637,7 @@ html[data-option='f'] .eeg-page {
   border-radius: 4px;
   background: var(--x-bg-2);
   font-family: var(--of-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   white-space: pre;
@@ -666,8 +672,8 @@ html[data-option='f'] .eeg-page {
   transition: opacity 0.5s ease;
 }
 .eeg-root[data-motion] .eeg-step:not([data-on]) {
-  /* Dimmed, still readable (about 4.5:1). */
-  opacity: 0.45;
+  /* Dimmed but still readable: 0.66 keeps the soft body text at about 4.5:1 on the ground. */
+  opacity: 0.66;
 }
 .eeg-step__n {
   color: var(--x-beta);
@@ -725,6 +731,8 @@ html[data-option='f'] .eeg-page {
 .eeg-device {
   max-width: 60rem;
   margin: 3.5rem auto 0;
+  /* "Play" lands on the card itself, just under the nav, so Start is on screen. */
+  scroll-margin-top: 72px;
   padding: clamp(0.875rem, 3vw, 1.75rem);
 }
 .eeg-callback {
@@ -748,10 +756,50 @@ html[data-option='f'] .eeg-page {
   overflow: hidden;
   background: var(--x-bg-2);
 }
+.eeg-glass.eeg-video {
+  position: relative;
+}
 .eeg-video video {
   display: block;
   width: 100%;
   height: auto;
+}
+/* Over the poster until the first play: the page's own primary pill, not the browser's small one. */
+.eeg-video__play {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  translate: -50% -50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 52px;
+  padding: 0 1.4rem 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--x-ink);
+  color: var(--x-bg);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 10px 30px oklch(0% 0 0 / 0.45);
+}
+.eeg-video__play svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
+}
+.eeg-video__len {
+  font-family: var(--of-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  opacity: 0.6;
+}
+.eeg-video__play:focus-visible {
+  outline: 2px solid var(--x-beta);
+  outline-offset: 3px;
 }
 .eeg-chapters {
   display: flex;
@@ -938,7 +986,7 @@ html[data-option='f'] .eeg-page {
 }
 .eeg-force__label {
   font-family: var(--of-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -978,6 +1026,16 @@ html[data-option='f'] .eeg-page {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   text-align: center;
+}
+.eeg-timer p {
+  margin: 0;
+}
+/* The level sits under the clock, as small print: the clock is what you watch mid-round. */
+.eeg-level {
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--x-faint);
 }
 .eeg-game[data-frozen] .eeg-timer {
   color: var(--x-faint);
@@ -1159,6 +1217,8 @@ html[data-option='f'] .eeg-page {
     margin-inline: -1.25rem;
     padding-inline: 1.25rem;
     scroll-snap-type: x proximity;
+    /* don't touch / without it snap-align start pulls the first chip onto the screen edge */
+    scroll-padding-inline: 1.25rem;
     scrollbar-width: none;
   }
   .eeg-chapters::-webkit-scrollbar {
@@ -1170,6 +1230,10 @@ html[data-option='f'] .eeg-page {
   }
 }
 @media (max-width: 29.99rem) {
+  /* The status is the point of the card; at 360px it and the chip cannot share one row. */
+  .eeg-muscle__demo .eeg-stage__chip {
+    display: none;
+  }
   .eeg-nav__bar {
     gap: 0.45rem;
     font-size: 0.8125rem;
@@ -1226,7 +1290,10 @@ html[data-option='f'] .eeg-page {
     font-size: 1.1875rem;
   }
   .eeg-device {
-    padding: 0.75rem;
+    /* Wider than the text column: the arena is the page's second product shot, and at 324px wide
+       its sprites were small. */
+    margin-inline: -0.75rem;
+    padding: 0.75rem 0.5rem;
   }
   .eeg-stage__plot {
     aspect-ratio: 16 / 10;
@@ -1327,6 +1394,20 @@ html[data-option='f'] .eeg-page {
   }
 }
 
+/* Short laptop windows (1280x720 and the like): the full-size headline ran into the robot's head.
+   A smaller headline and a slightly smaller scene keep them apart. */
+@media (min-width: 60rem) and (max-height: 50rem) {
+  .eeg-hero {
+    padding-top: 5.5rem;
+  }
+  .eeg-h1 {
+    font-size: clamp(3rem, 13svh, 6rem);
+  }
+  .eeg-scene {
+    width: clamp(560px, min(100vw, 130svh), 1700px);
+  }
+}
+
 /* Landscape phones: a short screen. The stage stops being sticky (it would hide the steps), the
    game card fits the height and the headline shrinks. */
 @media (max-height: 30rem) and (orientation: landscape) {
@@ -1386,6 +1467,19 @@ html[data-option='f'] .eeg-page {
   }
   .eeg-hint {
     display: none;
+  }
+  /* The plot's 16:9 made the card taller than the screen: button and status never seen together. */
+  .eeg-muscle__plot {
+    aspect-ratio: auto;
+    height: calc(100svh - 230px);
+    min-height: 6rem;
+  }
+  .eeg-hero {
+    padding-top: 4rem;
+    padding-bottom: 1rem;
+  }
+  .eeg-lede {
+    font-size: 0.9375rem;
   }
 }
 

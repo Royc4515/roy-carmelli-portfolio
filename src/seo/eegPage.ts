@@ -25,14 +25,18 @@ export interface PageHead {
   image: { url: string; width: number; height: number; type: string; alt: string };
   /** The browser bar colour before the app runs; the template's is the home page's sky. */
   themeColor?: string;
+  /** Font preloads in the template that this page never uses (each must be there, or the build fails). */
+  dropPreloads?: readonly string[];
 }
 
 export const EEG_HEAD: PageHead = {
   title: EEG_PAGE.title,
   description: EEG_PAGE.description,
   url: siteUrl(EEG_PATH),
-  image: { url: siteUrl(EEG_PAGE.image.path), width: EEG_PAGE.image.width, height: EEG_PAGE.image.height, type: 'image/png', alt: EEG_PAGE.image.alt },
+  image: { url: siteUrl(EEG_PAGE.image.path), width: EEG_PAGE.image.width, height: EEG_PAGE.image.height, type: EEG_PAGE.image.type, alt: EEG_PAGE.image.alt },
   themeColor: EEG_THEME_COLOR,
+  // The pixel font is the home page's; /eeg would download it for nothing.
+  dropPreloads: ['/fonts/press-start-2p-latin-400.woff2'],
 };
 
 const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -61,6 +65,10 @@ export function rewriteHead(html: string, head: PageHead): string {
   out = setMeta(out, 'og:type', 'website');
   out = out.replace(/\s*<meta property="profile:[^"]+" content="[^"]*" \/>/g, '');
   if (head.themeColor) out = setMeta(out, 'theme-color', head.themeColor);
+  for (const href of head.dropPreloads ?? []) {
+    const pattern = new RegExp(`\\s*<link rel="preload" as="font"[^>]*href="${href.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}"[^>]*>`);
+    out = replaceOne(out, pattern, '', `preload of ${href}`);
+  }
   for (const [key, value] of [
     ['og:url', head.url],
     ['og:title', head.title],
@@ -118,7 +126,7 @@ export function eegStructuredData({ dateModified }: { dateModified?: string } = 
         '@id': `${PAGE_ID.replace('#page', '')}#video`,
         name: EEG_VIDEO.name,
         description: EEG_VIDEO.description,
-        thumbnailUrl: EEG_HEAD.image.url,
+        thumbnailUrl: siteUrl(EEG_VIDEO.poster.path),
         contentUrl: siteUrl(EEG_VIDEO.src),
         uploadDate: EEG_VIDEO.uploadDate,
         duration: EEG_VIDEO.duration,
