@@ -76,6 +76,11 @@ describe('<EegPage>', () => {
     expect(pad.closest('section')).toHaveAttribute('data-holding');
     fireEvent.pointerUp(pad, { pointerType: 'touch' });
     expect(pad).toHaveAttribute('aria-pressed', 'false');
+    // A bare click (screen reader, voice control) cannot hold, so it toggles.
+    fireEvent.click(pad, { detail: 0 });
+    expect(pad).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(pad, { detail: 0 });
+    expect(pad).toHaveAttribute('aria-pressed', 'false');
 
     const clench = screen.getByRole('button', { name: 'Hold to clench your jaw' });
     expect(screen.getByText('Clean signal · rope live')).toBeInTheDocument();
@@ -275,6 +280,31 @@ describe('<TugOfWar>', () => {
     const before = timer();
     act(() => vi.advanceTimersByTime(2000));
     expect(timer()).toBe(before);
+  });
+
+  it('treats a touch that turns into a scroll as a swipe past the game, not a start', () => {
+    render(<TugOfWar />);
+    const button = screen.getByRole('button', { name: 'Start' });
+    fireEvent.pointerDown(button, { pointerType: 'touch' });
+    expect(button).toHaveTextContent('Hold to focus');
+    fireEvent.pointerCancel(button, { pointerType: 'touch' });
+    expect(button).toHaveTextContent('Start');
+    expect(screen.getByRole('status')).toHaveTextContent('Ready?');
+  });
+
+  it('plays by bare clicks for screen readers and voice control: start holding, then toggle', () => {
+    vi.useFakeTimers();
+    render(<TugOfWar />);
+    const button = screen.getByRole('button', { name: 'Start' });
+    // detail 0: a click no pointer made.
+    fireEvent.click(button, { detail: 0 });
+    expect(button).toHaveTextContent('Hold to focus');
+    expect(button).toHaveAttribute('data-holding');
+    fireEvent.click(button, { detail: 0 });
+    expect(button).not.toHaveAttribute('data-holding');
+    // A pointer's own click (detail 1) after its down/up changes nothing.
+    fireEvent.click(button, { detail: 1 });
+    expect(button).not.toHaveAttribute('data-holding');
   });
 
   it('ignores the right mouse button', () => {

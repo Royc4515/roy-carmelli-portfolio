@@ -150,15 +150,21 @@ export function useReveal(root: RefObject<HTMLElement>): void {
           io.unobserve(entry.target);
         }
       },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+      // don't touch / any pixel on screen: with a margin and a threshold, short items in the last
+      // ~90px (pushed lower still by the 24px start offset) never counted as seen and stayed blank.
+      { threshold: 0 },
     );
     for (const item of items) io.observe(item);
     return () => io.disconnect();
   }, [root]);
 }
 
-/** Holds a press: pointer down/up, plus Space and Enter without key repeat, released on blur. */
-export function holdHandlers(set: (holding: boolean) => void) {
+/**
+ * Holds a press: pointer down/up, plus Space and Enter without key repeat, released on blur.
+ * A bare click (no pointer or key events: screen readers' browse mode, voice and switch control)
+ * cannot hold, so it toggles instead; `held` is the current state it flips.
+ */
+export function holdHandlers(set: (holding: boolean) => void, held: boolean) {
   const on = () => set(true);
   const off = () => set(false);
   return {
@@ -171,6 +177,10 @@ export function holdHandlers(set: (holding: boolean) => void) {
     onPointerCancel: off,
     onBlur: off,
     onContextMenu: (e: MouseEvent) => e.preventDefault(),
+    // detail 0: a click no pointer made. Real keys never get here (their default is prevented below).
+    onClick: (e: MouseEvent) => {
+      if (e.detail === 0) set(!held);
+    },
     onKeyDown: (e: KeyboardEvent) => {
       if (e.key !== ' ' && e.key !== 'Enter') return;
       // don't touch / stops the page scroll on Space; a held key repeats keydown.

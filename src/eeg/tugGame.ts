@@ -94,8 +94,12 @@ export function createState(everFroze = false, level = 1): TugState {
   };
 }
 
-/** A win sends the robot up a level (it stays at the top); a loss replays the same level. */
+/** True after losing at the top level, which no held button can win: the next round starts over. */
+export const isTopLoss = (state: TugState): boolean => state.phase === 'lost' && state.level >= TUG.levels;
+
+/** A win sends the robot up a level; a loss replays the same level, except at the top, which starts over. */
 export function nextLevel(state: TugState): number {
+  if (isTopLoss(state)) return 1;
   return state.phase === 'won' ? Math.min(TUG.levels, state.level + 1) : state.level;
 }
 

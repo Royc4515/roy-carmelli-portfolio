@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import '@fontsource-variable/bricolage-grotesque/wdth.css';
 import { OptionShell } from '../options/shared/OptionShell';
 import { ArrowUpRight, Github } from '../options/shared/icons';
@@ -40,7 +40,7 @@ function Hero() {
   const readout = useRef<HTMLSpanElement>(null);
   const mood = useRef<HTMLSpanElement>(null);
   const [holding, setHolding] = useState(false);
-  const hold = holdHandlers(setHolding);
+  const hold = holdHandlers(setHolding, holding);
 
   // Pressing on the scene itself focuses too, but not the copy (a long press there selects text);
   // the release can land anywhere, so it is heard on window.
@@ -127,7 +127,7 @@ function Specs() {
 /* ── Why: a statement that lights up as it is read ───────────────────────── */
 
 const WHY =
-  'Focus is hard to hold and harder to see. Breathing apps and heart-rate trackers work through the body. We wanted feedback from the brain itself: a live score you can watch move, and learn to push up.';
+  'Focus is hard to hold and harder to see. Breathing apps and heart-rate trackers work through the body. We wanted feedback from the brain itself: a live score you can watch move, and try to push up.';
 
 function ScrollWords({ text }: { text: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
@@ -299,7 +299,7 @@ function HowItWorks() {
 
 function MuscleGate() {
   const [tense, setTense] = useState(false);
-  const hold = holdHandlers(setTense);
+  const hold = holdHandlers(setTense, tense);
   return (
     <section id="muscle" className="eeg-section eeg-muscle" aria-labelledby="eeg-muscle-title">
       <div className="eeg-muscle__grid">
@@ -338,11 +338,17 @@ function MuscleGate() {
 /** The demo's length, from its ISO 8601 duration (one source for the page and the JSON-LD). */
 const VIDEO_SECONDS = Number(/^PT(\d+)S$/.exec(EEG_VIDEO.duration)?.[1] ?? 0);
 
+/** Phones held upright, where the video plays full screen. Same width as the page's phone layout. */
+const PHONE_VIDEO_QUERY = '(max-width: 59.99rem) and (pointer: coarse)';
+const noSubscribe = () => () => {};
+
 function Demo() {
   const video = useRef<HTMLVideoElement>(null);
   const [current, setCurrent] = useState(0);
   // A big play button over the poster until the video first plays; the native one is small.
   const [started, setStarted] = useState(false);
+  // True only in the prerendered HTML: with no script to run the page's button, the browser's controls stay.
+  const prerendered = useSyncExternalStore(noSubscribe, () => false, () => true);
 
   const jump = (at: number) => {
     const el = video.current;
@@ -356,13 +362,30 @@ function Demo() {
     el.play()?.catch(() => {});
   };
 
+  // On a phone the desktop UI is unreadable at card size, so the first play opens it full screen
+  // (and turns it sideways where the browser allows). It has to run inside the tap itself.
+  const playFirst = () => {
+    const el = video.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (el && window.matchMedia?.(PHONE_VIDEO_QUERY).matches) {
+      if (el.requestFullscreen) {
+        el.requestFullscreen()
+          .then(() => (screen.orientation as { lock?: (o: string) => Promise<void> } | undefined)?.lock?.('landscape'))
+          .catch(() => {});
+      } else {
+        // iPhone Safari has no element Fullscreen API, only the video's own.
+        el.webkitEnterFullscreen?.();
+      }
+    }
+    jump(0);
+  };
+
   return (
     <>
       <figure className="eeg-glass eeg-screen eeg-video" data-reveal="">
         <video
           ref={video}
           // The page's own play button stands alone on the poster; the browser's bar comes with playback.
-          controls={started}
+          controls={started || prerendered}
           playsInline
           preload="metadata"
           poster={EEG_VIDEO.poster.path}
@@ -375,8 +398,8 @@ function Demo() {
           <source src={EEG_VIDEO.src} type="video/mp4" />
           <track kind="captions" src={EEG_VIDEO.captions} srcLang="en" label="English" default />
         </video>
-        {!started && (
-          <button type="button" className="eeg-video__play" onClick={() => jump(0)}>
+        {!started && !prerendered && (
+          <button type="button" className="eeg-video__play" onClick={playFirst}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 5.5v13l10.5-6.5z" />
             </svg>
@@ -512,8 +535,7 @@ export default function EegPage() {
               <p className="eeg-kicker">Try it</p>
               <h2 className="eeg-h2" id="eeg-play-title">No headset? Your finger will do.</h2>
               <p className="eeg-text">
-                In the browser, a button stands in for the headset. Hold to focus, let go to drift. Win a round and the
-                robot gets stronger.
+                In the browser, a button stands in for the headset. Hold to focus, let go to drift.
               </p>
             </header>
             <div className="eeg-glass eeg-device" id="game" data-reveal="">

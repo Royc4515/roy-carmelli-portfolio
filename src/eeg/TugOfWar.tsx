@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { ARENA, SPRITES, type SpriteInfo } from './content';
 import {
   TUG,
   banner,
   createState,
   isFrozen,
+  isTopLoss,
   poses,
   press,
   release,
@@ -54,6 +55,8 @@ export function Actor({ names, active, footX, mirror }: { names: readonly (keyof
 
 /** How long after a round ends a press is ignored (see `endedAt`). */
 const RESTART_LOCK_MS = 700;
+/** A start cancelled by a scroll within this long was a swipe (see `startedFrom`). */
+const SWIPE_MS = 600;
 
 function ForceMeter({ label, value, side }: { label: string; value: number; side: 'robot' | 'you' }) {
   const shown = Math.round(value * 10) / 10;
@@ -119,15 +122,36 @@ export function TugOfWar({ onFreeze }: { onFreeze?: () => void }) {
     if (state.phase === 'won' || state.phase === 'lost') endedAt.current = performance.now();
   }, [state.phase]);
 
+  // The state before a round this pointer just started: a touch that turns into a page scroll
+  // (pointercancel soon after) was a swipe past the game, not a start, and puts it back.
+  const startedFrom = useRef<{ at: number; state: TugState } | null>(null);
+
   const down = () =>
     setState(s => {
       if (s.phase === 'playing') return press(s);
       if (s.phase !== 'ready' && performance.now() - endedAt.current < RESTART_LOCK_MS) return s;
+      startedFrom.current = { at: performance.now(), state: s };
       // The finger that starts the round is already holding: it counts from the first step. It is
       // not a press, though: counted as one it flashed the face-tension meter at every start.
       return { ...startRound(s), holding: true };
     });
-  const up = () => setState(release);
+  const up = () => {
+    startedFrom.current = null;
+    setState(release);
+  };
+  const onPointerCancel = () => {
+    const from = startedFrom.current;
+    startedFrom.current = null;
+    if (from && performance.now() - from.at < SWIPE_MS) setState(from.state);
+    else setState(release);
+  };
+  // A click with no pointer or keys behind it (screen readers' browse mode, voice and switch
+  // control) cannot hold: it starts a round already holding, then toggles the hold.
+  const onClick = (e: MouseEvent<HTMLButtonElement>) => {
+    if (e.detail !== 0) return;
+    if (state.phase === 'playing' && state.holding) up();
+    else down();
+  };
 
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -161,7 +185,9 @@ export function TugOfWar({ onFreeze }: { onFreeze?: () => void }) {
       ? 'Start'
       : state.phase === 'won' && state.level < TUG.levels
         ? 'Next level'
-        : 'Play again';
+        : isTopLoss(state)
+          ? 'Start over'
+          : 'Play again';
   // The level being (or just) played; "Next level" on the button says what comes after a win.
   const shownLevel = state.level;
 
@@ -213,7 +239,8 @@ export function TugOfWar({ onFreeze }: { onFreeze?: () => void }) {
           onPointerDown={onPointerDown}
           onPointerUp={up}
           onPointerLeave={up}
-          onPointerCancel={up}
+          onPointerCancel={onPointerCancel}
+          onClick={onClick}
           onKeyDown={onKeyDown}
           onKeyUp={onKeyUp}
           onBlur={up}
@@ -236,10 +263,15 @@ export function TugOfWar({ onFreeze }: { onFreeze?: () => void }) {
           </div>
         </div>
       </div>
+      {isTopLoss(state) && (
+        <p className="eeg-hint eeg-top-note">
+          Level {TUG.levels} out-pulls any held button, as the real game's top level does. Start over from level 1.
+        </p>
+      )}
       {/* Both hints are in the page; CSS shows the one for the device in hand (no Space key on a phone). */}
       <p className="eeg-hint">
-        <span className="eeg-hint--keys">The button stands in for the headset: hold it, or Space, to focus.</span>
-        <span className="eeg-hint--touch">The button stands in for the headset: hold it to focus.</span> Let go and your focus drops. Tap fast and the game
+        <span className="eeg-hint--keys">Hold the button, or Space, to focus.</span>
+        <span className="eeg-hint--touch">Hold the button to focus.</span> Let go and your focus drops. Tap fast and the game
         reads it as a tense face: the rope freezes, just like in the real game.
       </p>
     </div>

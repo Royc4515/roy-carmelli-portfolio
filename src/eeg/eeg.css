@@ -109,6 +109,8 @@ html[data-option='f'] .eeg-page {
 .eeg-text {
   margin-top: 1.1rem;
   max-width: 34rem;
+  /* 16px on phones up to 18px on desktop: at 15px it read as a caption under 72px headings. */
+  font-size: clamp(1rem, 0.92rem + 0.25vw, 1.125rem);
   color: var(--x-soft);
   line-height: 1.6;
 }
@@ -339,7 +341,8 @@ html[data-option='f'] .eeg-page {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 81.5rem;
+  /* 84rem less the 2rem gutters: the same left edge as the nav and every section. */
+  max-width: 80rem;
   margin: 0 auto;
 }
 .eeg-eyebrow {
@@ -351,7 +354,7 @@ html[data-option='f'] .eeg-page {
   margin-top: 1.5rem;
 }
 .eeg-lede {
-  font-size: clamp(1rem, 1.5vw, 1.125rem);
+  font-size: clamp(1rem, 0.85rem + 0.45vw, 1.25rem);
   line-height: 1.55;
   color: var(--x-soft);
 }
@@ -546,7 +549,7 @@ html[data-option='f'] .eeg-page {
   max-width: 84rem;
   margin: 0 auto;
   /* One rhythm for every section: the larger 13vw step read as dead space between them. */
-  padding: clamp(4rem, 9vw, 7rem) 1.25rem 0;
+  padding: clamp(3.5rem, 8vw, 6rem) 1.25rem 0;
 }
 .eeg-head > :not(.eeg-text) {
   max-width: 48rem;
@@ -562,9 +565,10 @@ html[data-option='f'] .eeg-page {
 .eeg-paper {
   --x-line: oklch(17% 0.01 150 / 0.14);
   --x-soft: var(--x-paper-soft);
-  --x-faint: oklch(48% 0.01 150);
-  margin-top: clamp(4rem, 9vw, 7rem);
-  padding-bottom: clamp(4rem, 9vw, 7rem);
+  /* 12px mono labels on paper: dark enough for 4.5:1 with room to spare. */
+  --x-faint: oklch(42% 0.01 150);
+  margin-top: clamp(3.5rem, 8vw, 6rem);
+  padding-bottom: clamp(3.5rem, 8vw, 6rem);
   background: var(--x-paper);
   box-shadow: 0 0 0 100vmax var(--x-paper);
   clip-path: inset(0 -100vmax);
@@ -607,8 +611,9 @@ html[data-option='f'] .eeg-page {
   z-index: 2;
   /* An opaque strip behind the stage on phones, where the steps scroll under it. */
   margin-inline: -1.25rem;
-  padding: 0.75rem 1.25rem 1rem;
-  background: linear-gradient(var(--x-bg) 88%, transparent);
+  /* The long fade at the bottom: with a short one the next step's title showed half cut under the card. */
+  padding: 0.75rem 1.25rem 2.5rem;
+  background: linear-gradient(var(--x-bg) calc(100% - 2.5rem), transparent);
 }
 .eeg-stage__bar {
   display: flex;
@@ -948,7 +953,7 @@ html[data-option='f'] .eeg-page {
 }
 
 .eeg-footer {
-  margin-top: clamp(4rem, 9vw, 7rem);
+  margin-top: clamp(3.5rem, 8vw, 6rem);
   padding: 2rem 1.25rem max(2.5rem, env(safe-area-inset-bottom));
   border-top: 1px solid var(--x-line);
   text-align: center;
@@ -1175,6 +1180,9 @@ html[data-option='f'] .eeg-page {
   margin-top: 0.875rem;
   font-size: 0.875rem;
   color: var(--x-faint);
+}
+.eeg-top-note {
+  color: var(--x-soft);
 }
 .eeg-hint--touch {
   display: none;
@@ -1499,13 +1507,13 @@ html[data-option='f'] .eeg-page {
   .eeg-device {
     /* The whole card (HUD, 330:130 arena, controls) fits under the nav; "Play" lands it just
        under the nav, not 72px down. */
-    max-width: calc((100svh - 61px - 165px) * 330 / 130 + 2rem);
+    max-width: calc((100svh - 61px - 180px) * 330 / 130 + 2rem);
   }
   /* Button and tension meter in one row: a second row cost the arena its height. */
   .eeg-controls {
     flex-wrap: nowrap;
   }
-  .eeg-hint {
+  .eeg-hint:not(.eeg-top-note) {
     display: none;
   }
   /* The plot's 16:9 made the card taller than the screen: button and status never seen together. */
@@ -1550,6 +1558,11 @@ html[data-option='f'] .eeg-page {
   .eeg-root[data-motion] [data-reveal]:not([data-in]) {
     opacity: 0;
     transform: translateY(24px);
+  }
+  /* don't touch / the Play links' target: a "Play" tap measured the card while it was still 24px
+     low, so it settled 24px too high, under the nav. It fades in without moving. */
+  .eeg-root[data-motion] .eeg-device[data-reveal]:not([data-in]) {
+    transform: none;
   }
   /* The device line art draws itself in once its row is revealed. */
   .eeg-root[data-motion] .eeg-dev__art :is(path, ellipse, rect, circle:not(.eeg-dev__sensor)) {

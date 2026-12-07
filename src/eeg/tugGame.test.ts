@@ -3,6 +3,7 @@ import {
   TUG,
   banner,
   cpuBase,
+  isTopLoss,
   createState,
   isFrozen,
   poses,
@@ -157,6 +158,11 @@ describe('levels', () => {
     const lost = run(playing({ level: 4 }), TUG.roundMs);
     expect(startRound(lost).level).toBe(4);
     expect(startRound({ ...won, level: TUG.levels }).level).toBe(TUG.levels);
+    // The top level cannot be won, so losing it starts over rather than replaying it forever.
+    const topLoss = { ...lost, level: TUG.levels };
+    expect(isTopLoss(topLoss)).toBe(true);
+    expect(startRound(topLoss).level).toBe(1);
+    expect(isTopLoss(lost)).toBe(false);
   });
 
   it('gets harder: a steady hold wins fast at level 1, takes most of the round at 8, never wins at 10', () => {
