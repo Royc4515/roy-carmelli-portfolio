@@ -116,7 +116,8 @@ describe('<EegPage>', () => {
     expect(chapters[0]).toHaveAttribute('aria-current', 'true');
 
     fireEvent.click(screen.getByRole('button', { name: /Muscle freeze/ }));
-    expect(video.currentTime).toBe(21.2);
+    // Just past the cut, so the previous caption is not still showing.
+    expect(video.currentTime).toBeCloseTo(21.25);
     expect(play).toHaveBeenCalled();
     fireEvent.timeUpdate(video);
     expect(screen.getByRole('button', { name: /Muscle freeze/ })).toHaveAttribute('aria-current', 'true');

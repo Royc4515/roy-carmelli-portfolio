@@ -64,14 +64,14 @@ export interface VideoChapter {
 /**
  * The demo: our desktop game recorded start to finish with its built-in simulated signal (`--sim`),
  * since we have no footage with the headset on. Calibration is sped up 10x, the rounds 2-3x; the
- * corner badge and the captions say so. The sound is the game's own intro, then a synthesized bed.
+ * corner badge and the first caption say so. The sound is the game's own intro, then a synthesized bed.
  * Chapter times match the cuts in the file, so re-check them whenever the video is re-cut.
  */
 export const EEG_VIDEO = {
   src: '/assets/eeg/tug-of-war-demo.mp4',
-  /** The real game's screen (quantised to 128 colours: a third of the size, no visible change). */
-  /** The hero scene at the video's own 1150x760, so the box does not letterbox it. */
-  poster: { path: '/assets/eeg/demo-poster.jpg', width: 1150, height: 760 },
+  /** A frame of the video itself (0:27, mid-round, plots and level showing), so the engineering is
+   *  on screen before anyone presses play. The video's own 1150x760, so the box does not letterbox it. */
+  poster: { path: '/assets/eeg/demo-poster-game.jpg', width: 1150, height: 760 },
   captions: '/assets/eeg/tug-of-war-demo.en.vtt',
   /** For the page's JSON-LD (ISO 8601). */
   duration: 'PT43S',

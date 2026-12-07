@@ -487,6 +487,7 @@ html[data-option='f'] .eeg-page {
 }
 .eeg-readout__k {
   font-size: 0.75rem;
+  white-space: nowrap;
   color: var(--x-faint);
 }
 .eeg-readout__row {
@@ -738,8 +739,9 @@ html[data-option='f'] .eeg-page {
 .eeg-device {
   max-width: 60rem;
   margin: 3.5rem auto 0;
-  /* "Play" lands on the card itself, just under the nav, so Start is on screen. */
-  scroll-margin-top: 72px;
+  /* "Play" lands on the card itself, just under the nav, so Start is on screen.
+     don't touch / it adds to the page's scroll-padding (the nav's height), it does not replace it */
+  scroll-margin-top: 8px;
   padding: clamp(0.875rem, 3vw, 1.75rem);
 }
 .eeg-callback {
@@ -1115,7 +1117,7 @@ html[data-option='f'] .eeg-page {
 }
 .eeg-banner {
   position: absolute;
-  inset: 8% auto auto 50%;
+  inset: 4% auto auto 50%;
   translate: -50% 0;
   padding: 0.35rem 0.9rem;
   border-radius: 999px;
@@ -1149,6 +1151,11 @@ html[data-option='f'] .eeg-page {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+/* Before a round, a swipe that starts on the full-width button still scrolls the page; only a round
+   in play needs the locked touch above. */
+.eeg-game:not([data-phase='playing']) .of-btn.eeg-hold {
+  touch-action: pan-y;
 }
 .of-btn.eeg-hold:hover {
   transform: none;
@@ -1227,6 +1234,10 @@ html[data-option='f'] .eeg-page {
     /* don't touch / without it snap-align start pulls the first chip onto the screen edge */
     scroll-padding-inline: 1.25rem;
     scrollbar-width: none;
+    /* A fade at the right edge says the row goes on: with the scrollbar hidden, the last two
+       chapters were simply off screen. */
+    mask-image: linear-gradient(90deg, black calc(100% - 3.5rem), transparent);
+    -webkit-mask-image: linear-gradient(90deg, black calc(100% - 3.5rem), transparent);
   }
   .eeg-chapters::-webkit-scrollbar {
     display: none;
@@ -1329,7 +1340,9 @@ html[data-option='f'] .eeg-page {
   .eeg-section {
     padding-inline: 2rem;
   }
-  .eeg-specs {
+  .eeg-specs,
+  .eeg-nav__bar {
+    /* The nav lines up with the content's left edge below it. */
     padding-inline: 2rem;
   }
   .eeg-specs__list {
@@ -1463,9 +1476,15 @@ html[data-option='f'] .eeg-page {
     grid-row: 2;
     justify-self: center;
   }
+  /* Stage beside the steps, as on a desktop: stacked, the 390px screen had no room to keep it
+     in view, so the step changes happened off screen. */
+  .eeg-how__grid {
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 2rem;
+    align-items: start;
+  }
   .eeg-stage {
-    position: relative;
-    top: auto;
+    top: 70px;
     margin: 0;
     padding: 0;
     background: none;
@@ -1474,15 +1493,17 @@ html[data-option='f'] .eeg-page {
     aspect-ratio: 21 / 9;
   }
   .eeg-step {
-    min-height: 0;
+    min-height: 70vh;
     padding: 1.5rem 0;
   }
-  .eeg-root[data-motion] .eeg-step:not([data-on]) {
-    opacity: 1;
-  }
   .eeg-device {
-    /* The arena is 330:130; leave room for the HUD and the button under it. */
-    max-width: calc((100svh - 190px) * 330 / 130 + 2rem);
+    /* The whole card (HUD, 330:130 arena, controls) fits under the nav; "Play" lands it just
+       under the nav, not 72px down. */
+    max-width: calc((100svh - 61px - 165px) * 330 / 130 + 2rem);
+  }
+  /* Button and tension meter in one row: a second row cost the arena its height. */
+  .eeg-controls {
+    flex-wrap: nowrap;
   }
   .eeg-hint {
     display: none;

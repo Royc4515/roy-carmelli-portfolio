@@ -27,12 +27,13 @@ export const TUG = {
   releaseNoise: 0.04,
   /** The robot's pull: a steady force plus a slow wobble (period 2π x 0.8 s, about 5 s) so the
    *  rope never moves at one speed. Like the real game, it gets stronger with every round won,
-   *  over 10 levels: level 1 loses to any steady hold in a few seconds, level 8 or 9 only to a hold
-   *  that lasts most of the round, and level 10 pulls harder than a held button can (2.8 + wobble
-   *  against `holdTarget` 2.7), so it is unwinnable, as the real game's top level is. */
+   *  over 10 levels. Levels 1 to 9 climb in even steps: level 1 loses to a steady hold in a few
+   *  seconds, level 9 only to a hold that lasts the whole round (it is won at the bell). Level 10
+   *  pulls with the full force scale, more than a held button reaches (`holdTarget`), so it is
+   *  unwinnable, as the real game's top level is. */
   levels: 10,
   cpuStart: 1.0,
-  cpuPerLevel: 0.2,
+  cpuPerLevel: 0.17,
   cpuSwing: 0.3,
   cpuPeriodMs: 800,
   /** Rope speed per unit of force difference per second. Twice the real game's 0.07, because a
@@ -53,7 +54,8 @@ export const TUG = {
 export type Phase = 'ready' | 'playing' | 'won' | 'lost';
 
 /** The robot's steady pull at a level (1..TUG.levels). */
-export const cpuBase = (level: number): number => TUG.cpuStart + (level - 1) * TUG.cpuPerLevel;
+export const cpuBase = (level: number): number =>
+  level >= TUG.levels ? TUG.maxForce : TUG.cpuStart + (level - 1) * TUG.cpuPerLevel;
 
 export interface TugState {
   phase: Phase;

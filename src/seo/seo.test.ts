@@ -234,8 +234,16 @@ describe('/eeg page (dist/eeg.html)', () => {
     const preloads = [...doc.querySelectorAll('link[rel="preload"][as="font"]')].map(l => l.getAttribute('href'));
     expect(preloads).not.toContain('/fonts/press-start-2p-latin-400.woff2');
     expect(preloads).toContain('/fonts/ibm-plex-mono-latin-500.woff2');
-    // The rest of the template (boot card, theme script, icons) is kept.
-    expect(doc.getElementById('boot')).not.toBeNull();
+    // The boot card is the project's, crediting the whole team, not Roy's job card.
+    const boot = doc.getElementById('boot')!;
+    expect(boot.hasAttribute('data-nosnippet')).toBe(true);
+    expect(boot.textContent).toContain('EEG Tug of War');
+    expect(boot.textContent).not.toMatch(/resume|Full-Stack/i);
+    for (const name of ['Peleg Abraham-Oz', 'Yehonatan Erez', 'Roy Carmelli']) {
+      expect(boot.textContent).toContain(name);
+      expect(meta(doc, 'meta[name="author"]')).toContain(name);
+    }
+    expect(boot.nextElementSibling?.id).toBe('root');
     expect(EEG_HEAD.description.length).toBeLessThanOrEqual(170);
     expect(`${EEG_HEAD.title} ${EEG_HEAD.description}`).not.toMatch(/[–—]/);
   });

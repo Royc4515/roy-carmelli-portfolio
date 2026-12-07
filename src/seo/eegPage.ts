@@ -27,6 +27,10 @@ export interface PageHead {
   themeColor?: string;
   /** Font preloads in the template that this page never uses (each must be there, or the build fails). */
   dropPreloads?: readonly string[];
+  /** Replaces the meta author (the template's is Roy alone). */
+  author?: string;
+  /** The page's own boot card body (the template's is Roy's job card), shown if the app is slow or fails. */
+  boot?: string;
 }
 
 export const EEG_HEAD: PageHead = {
@@ -37,7 +41,21 @@ export const EEG_HEAD: PageHead = {
   themeColor: EEG_THEME_COLOR,
   // The pixel font is the home page's; /eeg would download it for nothing.
   dropPreloads: ['/fonts/press-start-2p-latin-400.woff2'],
+  author: teamNames(),
+  // A team page: Roy's job card here broke the even credit, and its pixel title used the dropped font.
+  boot: [
+    `<p class="boot-role" style="font-size: 24px">EEG Tug of War</p>`,
+    `<p>A neurofeedback game by ${teamNames()}.</p>`,
+    `<a href="${EEG_VIDEO.src}">Watch the demo video</a>`,
+    '<p class="boot-note">Loading the page...</p>',
+  ].join('\n      '),
 };
+
+/** "A, B and C", in the team's own order. */
+function teamNames(): string {
+  const names = TEAM.map(m => m.name);
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
 
 const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -68,6 +86,10 @@ export function rewriteHead(html: string, head: PageHead): string {
   for (const href of head.dropPreloads ?? []) {
     const pattern = new RegExp(`\\s*<link rel="preload" as="font"[^>]*href="${href.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}"[^>]*>`);
     out = replaceOne(out, pattern, '', `preload of ${href}`);
+  }
+  if (head.author) out = setMeta(out, 'author', head.author);
+  if (head.boot) {
+    out = replaceOne(out, /(<div id="boot" data-nosnippet>)[\s\S]*?(<\/div>)/, `$1\n      ${head.boot}\n    $2`, 'boot card');
   }
   for (const [key, value] of [
     ['og:url', head.url],

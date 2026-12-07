@@ -162,6 +162,8 @@ describe('levels', () => {
   it('gets harder: a steady hold wins fast at level 1, takes most of the round at 8, never wins at 10', () => {
     const early = holdAt(1);
     const late = holdAt(8);
+    // Level 9 is the hardest winnable level: a hold for the whole round still wins it.
+    expect(holdAt(9).phase).toBe('won');
     expect(early.phase).toBe('won');
     expect(late.phase).toBe('won');
     // Time spent: the higher level takes far longer to pull across.

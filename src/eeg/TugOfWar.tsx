@@ -8,7 +8,6 @@ import {
   poses,
   press,
   release,
-  nextLevel,
   startRound,
   step,
   tension,
@@ -163,8 +162,8 @@ export function TugOfWar({ onFreeze }: { onFreeze?: () => void }) {
       : state.phase === 'won' && state.level < TUG.levels
         ? 'Next level'
         : 'Play again';
-  // The level the button will play: after a win that is already the next one.
-  const shownLevel = playing ? state.level : nextLevel(state);
+  // The level being (or just) played; "Next level" on the button says what comes after a win.
+  const shownLevel = state.level;
 
   return (
     <div className="eeg-game" data-phase={state.phase} data-frozen={frozen ? '' : undefined}>
@@ -239,8 +238,8 @@ export function TugOfWar({ onFreeze }: { onFreeze?: () => void }) {
       </div>
       {/* Both hints are in the page; CSS shows the one for the device in hand (no Space key on a phone). */}
       <p className="eeg-hint">
-        <span className="eeg-hint--keys">Hold the button, or Space, to focus.</span>
-        <span className="eeg-hint--touch">Hold the button to focus.</span> Let go and your focus drops. Tap fast and the game
+        <span className="eeg-hint--keys">The button stands in for the headset: hold it, or Space, to focus.</span>
+        <span className="eeg-hint--touch">The button stands in for the headset: hold it to focus.</span> Let go and your focus drops. Tap fast and the game
         reads it as a tense face: the rope freezes, just like in the real game.
       </p>
     </div>

@@ -72,8 +72,8 @@ function Hero() {
         </h1>
         <div className="eeg-hero__side eeg-rise" style={{ '--w': 2 } as CSSProperties}>
           <p className="eeg-lede">
-            Focus, and the rope comes your way. Drift, and the robot takes it. Your brainwaves are the only
-            controller.
+            Focus, and the rope comes your way. Drift, and the robot takes it. With the headset on, your brainwaves
+            are the controller.
           </p>
           <div className="eeg-cta">
             <a className="eeg-btn eeg-btn--primary" href="#game">Play now, no headset needed</a>
@@ -90,7 +90,8 @@ function Hero() {
           <span className="eeg-readout__k">Focus score (demo)</span>
           <span className="eeg-readout__row">
             <span className="eeg-readout__v" ref={readout}>-0.35</span>
-            <span className="eeg-readout__s" ref={mood}>Drifting</span>
+            {/* Live, so a screen reader hears the hold work; it changes only at the threshold, never per frame. */}
+            <span className="eeg-readout__s" ref={mood} aria-live="polite">Drifting</span>
           </span>
         </p>
       </div>
@@ -105,7 +106,7 @@ const SPECS = [
   { k: 'Built', v: "In one day, by three of us, at Bar-Ilan's BCI workshop" },
   { k: 'Hardware', v: 'OpenBCI Ganglion board, forehead EEG' },
   { k: 'Software', v: 'Python, NumPy, SciPy and PyQt6 over Lab Streaming Layer' },
-  { k: 'Opponent', v: 'A robot with 10 levels, from unlosable to unwinnable' },
+  { k: 'Opponent', v: 'A robot that gets stronger over 10 levels' },
 ] as const;
 
 function Specs() {
@@ -141,9 +142,9 @@ function ScrollWords({ text }: { text: string }) {
       raf = 0;
       const r = el.getBoundingClientRect();
       const vh = window.innerHeight || 1;
-      // From the paragraph's top at 85% of the screen to its bottom at 65%: the whole sentence is lit
-      // while it is still in view, not only once it has nearly left.
-      const p = Math.max(0, Math.min(1, (vh * 0.85 - r.top) / (r.height + vh * 0.2)));
+      // From the paragraph's top at 90% of the screen to its bottom at 80%: the whole sentence is lit
+      // as soon as all of it is in view, not only once it has nearly left.
+      const p = Math.max(0, Math.min(1, (vh * 0.9 - r.top) / (r.height + vh * 0.1)));
       const next = Math.round(p * spans.length);
       if (next === lit) return;
       lit = next;
@@ -310,7 +311,6 @@ function MuscleGate() {
             focus. So calibration learns your muscle noise, the game subtracts it, and the rope freezes while your face
             is tense.
           </p>
-          <p className="eeg-text">Clench, and you get a frozen rope, not a win.</p>
         </div>
         <div className="eeg-glass eeg-muscle__demo" data-reveal="" data-tense={tense ? '' : undefined}>
           <div className="eeg-stage__bar">
@@ -347,7 +347,9 @@ function Demo() {
   const jump = (at: number) => {
     const el = video.current;
     if (!el) return;
-    el.currentTime = at;
+    // don't touch / just past the cut: exactly on it, the cue that ends there and the one that
+    // starts there both showed at once.
+    el.currentTime = at ? at + 0.05 : 0;
     // The chapter row sits under the video: on a phone the video may be above the fold by now.
     el.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     // play() rejects when the browser blocks it (or in jsdom); the seek alone is still useful.
@@ -359,7 +361,8 @@ function Demo() {
       <figure className="eeg-glass eeg-screen eeg-video" data-reveal="">
         <video
           ref={video}
-          controls
+          // The page's own play button stands alone on the poster; the browser's bar comes with playback.
+          controls={started}
           playsInline
           preload="metadata"
           poster={EEG_VIDEO.poster.path}
@@ -558,7 +561,7 @@ export default function EegPage() {
 
           <section id="team" className="eeg-section eeg-made" aria-labelledby="eeg-team-title">
             <header className="eeg-head eeg-head--center" data-reveal="">
-              <p className="eeg-kicker">Built in one day</p>
+              <p className="eeg-kicker">The team</p>
               <h2 className="eeg-h2" id="eeg-team-title">By three of us.</h2>
               <p className="eeg-text">At the Bar-Ilan BCI workshop. Each of us led one part; the rest we built and decided together.</p>
             </header>
