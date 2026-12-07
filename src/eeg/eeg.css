@@ -52,7 +52,8 @@ html[data-option='f'] .eeg-page {
   --eeg-flag-pole: oklch(42% 0.12 28);
   --eeg-dirt: oklch(32% 0.05 55);
   --eeg-mark: oklch(97% 0.01 95 / 0.7);
-  --eeg-robot: var(--x-muscle);
+  /* Steel, like the robot's armour: red is the muscle guard's alone on this page. */
+  --eeg-robot: oklch(72% 0.03 245);
   --eeg-bar-bg: oklch(100% 0 0 / 0.1);
   --eeg-banner-bg: oklch(12.5% 0.008 150 / 0.85);
   --eeg-banner-ink: var(--x-ink);
@@ -262,6 +263,11 @@ html[data-option='f'] .eeg-page {
   z-index: 60;
   border-bottom: 1px solid transparent;
   transition: background-color 0.4s ease, border-color 0.4s ease;
+}
+.eeg-nav:not([data-scrolled]) .eeg-btn--primary {
+  background: transparent;
+  color: var(--x-ink);
+  border-color: oklch(95% 0.008 90 / 0.4);
 }
 .eeg-nav[data-scrolled] {
   border-bottom-color: var(--x-line);
@@ -538,7 +544,8 @@ html[data-option='f'] .eeg-page {
 .eeg-section {
   max-width: 84rem;
   margin: 0 auto;
-  padding: clamp(5.5rem, 13vw, 10rem) 1.25rem 0;
+  /* One rhythm for every section: the larger 13vw step read as dead space between them. */
+  padding: clamp(4rem, 9vw, 7rem) 1.25rem 0;
 }
 .eeg-head > :not(.eeg-text) {
   max-width: 48rem;
@@ -555,8 +562,8 @@ html[data-option='f'] .eeg-page {
   --x-line: oklch(17% 0.01 150 / 0.14);
   --x-soft: var(--x-paper-soft);
   --x-faint: oklch(48% 0.01 150);
-  margin-top: clamp(5.5rem, 13vw, 10rem);
-  padding-bottom: clamp(5.5rem, 13vw, 10rem);
+  margin-top: clamp(4rem, 9vw, 7rem);
+  padding-bottom: clamp(4rem, 9vw, 7rem);
   background: var(--x-paper);
   box-shadow: 0 0 0 100vmax var(--x-paper);
   clip-path: inset(0 -100vmax);
@@ -667,7 +674,7 @@ html[data-option='f'] .eeg-page {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 42vh;
+  min-height: 32vh;
   padding: 2rem 0;
   transition: opacity 0.5s ease;
 }
@@ -939,12 +946,12 @@ html[data-option='f'] .eeg-page {
 }
 
 .eeg-footer {
-  margin-top: clamp(5.5rem, 12vw, 8rem);
+  margin-top: clamp(4rem, 9vw, 7rem);
   padding: 2rem 1.25rem max(2.5rem, env(safe-area-inset-bottom));
   border-top: 1px solid var(--x-line);
   text-align: center;
   font-size: 0.875rem;
-  color: var(--x-faint);
+  color: var(--x-soft);
   line-height: 1.7;
 }
 .eeg-footer__names {
@@ -1014,7 +1021,7 @@ html[data-option='f'] .eeg-page {
   background: var(--eeg-robot);
 }
 .eeg-tension .eeg-bar__fill {
-  background: var(--eeg-robot);
+  background: var(--x-muscle);
 }
 .eeg-timer {
   min-width: 4.25rem;
@@ -1154,7 +1161,7 @@ html[data-option='f'] .eeg-page {
 .eeg-tension {
   display: grid;
   gap: 0.35rem;
-  flex: 1 1 8rem;
+  flex: 1 1 7rem;
   max-width: 14rem;
 }
 .eeg-hint {
@@ -1230,6 +1237,14 @@ html[data-option='f'] .eeg-page {
   }
 }
 @media (max-width: 29.99rem) {
+  /* Button and tension meter share a row, so the card (bars, arena, controls) fits one screen. */
+  .of-btn.eeg-hold {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+  .eeg-tension {
+    flex: 0 1 7.5rem;
+  }
   /* The status is the point of the card; at 360px it and the chip cannot share one row. */
   .eeg-muscle__demo .eeg-stage__chip {
     display: none;
@@ -1386,7 +1401,7 @@ html[data-option='f'] .eeg-page {
     background: none;
   }
   .eeg-step {
-    min-height: 78vh;
+    min-height: 62vh;
   }
   .eeg-muscle__grid {
     grid-template-columns: 0.85fr 1.15fr;
@@ -1411,6 +1426,10 @@ html[data-option='f'] .eeg-page {
 /* Landscape phones: a short screen. The stage stops being sticky (it would hide the steps), the
    game card fits the height and the headline shrinks. */
 @media (max-height: 30rem) and (orientation: landscape) {
+  /* 390px tall: the secondary link was cut by the bottom edge; the nav reaches the video too. */
+  .eeg-hero .eeg-link {
+    display: none;
+  }
   .eeg-h1 {
     font-size: clamp(2.25rem, 6vw, 3.5rem);
   }
