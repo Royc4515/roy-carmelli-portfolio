@@ -1,0 +1,375 @@
+/* /eeg, the EEG Tug of War page. It wears option F's look (f.css: tokens, glass cards, buttons,
+   kickers), so this file only lays the page out and draws the game. Class names are `eeg-`,
+   never Tailwind utility names, so the main stylesheet's utilities do not grow. */
+
+html[data-option='f'] .eeg-page {
+  /* The game's own colours, from tug_retro.py, as tokens. */
+  --eeg-rope: oklch(74% 0.09 75);
+  --eeg-flag: oklch(58% 0.21 27);
+  --eeg-flag-pole: oklch(42% 0.15 27);
+  --eeg-dirt: oklch(38% 0.06 55);
+  --eeg-mark: oklch(97% 0.01 95 / 0.75);
+  --eeg-robot: oklch(60% 0.17 35);
+  --eeg-bar-bg: color-mix(in oklab, var(--of-ink) 12%, transparent);
+  --eeg-banner-bg: oklch(18% 0.03 255 / 0.82);
+  --eeg-banner-ink: oklch(98% 0.01 95);
+  /* The dark emphasis card stays dark in both themes, a step below night's panels. */
+  --eeg-dark-bg: oklch(23% 0.04 260 / 0.94);
+  --eeg-dark-ink: oklch(96% 0.015 90);
+  --eeg-dark-soft: oklch(84% 0.03 255);
+  --eeg-dark-accent: oklch(80% 0.15 150);
+}
+html[data-option='f'][data-theme='night'] .eeg-page {
+  --eeg-dark-bg: oklch(11% 0.035 265 / 0.94);
+  --eeg-dark-accent: var(--of-accent);
+}
+
+/* ── Layout: one centred column; no scene, so nothing is reserved for it ── */
+.eeg-main {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 1.25rem;
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 5.5rem 1rem 1.25rem;
+}
+.of-card.eeg-card {
+  max-width: none;
+}
+.eeg-hero {
+  padding-top: 1.75rem;
+}
+.eeg-h1 {
+  font-size: clamp(2.5rem, 9vw, 4.25rem);
+  line-height: 0.98;
+}
+.eeg-h2 {
+  font-size: clamp(1.625rem, 4vw, 2.125rem);
+}
+.eeg-h3 {
+  font-size: clamp(1.375rem, 3vw, 1.625rem);
+}
+.eeg-text,
+.eeg-note {
+  margin-top: 0.75rem;
+  line-height: 1.55;
+  color: var(--of-soft);
+}
+.eeg-pair {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.eeg-nav__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--of-soft);
+  white-space: nowrap;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.eeg-nav__back:hover {
+  color: var(--of-ink);
+  background: var(--of-rule);
+}
+
+/* ── 03: the dark emphasis card ───────────────────────────────────────────── */
+.of-card.eeg-dark {
+  background: var(--eeg-dark-bg);
+  color: var(--eeg-dark-ink);
+  border-color: color-mix(in oklab, var(--eeg-dark-accent) 35%, transparent);
+}
+.eeg-dark::before {
+  background: linear-gradient(90deg, var(--eeg-dark-accent), transparent 70%);
+}
+.eeg-dark .of-kicker {
+  color: var(--eeg-dark-accent);
+}
+.eeg-dark .eeg-text {
+  color: var(--eeg-dark-soft);
+}
+.eeg-dark .eeg-callback {
+  color: var(--eeg-dark-ink);
+  font-weight: 600;
+}
+
+/* ── Under the hood ───────────────────────────────────────────────────────── */
+.eeg-facts dd {
+  color: var(--of-soft);
+}
+
+/* ── The demo ─────────────────────────────────────────────────────────────── */
+.eeg-video {
+  position: relative;
+  margin-top: 1rem;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--of-rule);
+  background: var(--of-panel-solid);
+}
+.eeg-video img,
+.eeg-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.eeg-video[data-placeholder] img {
+  opacity: 0.55;
+}
+.eeg-video__soon {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: var(--eeg-banner-bg);
+  color: var(--eeg-banner-ink);
+  font-family: var(--of-mono);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+/* ── Footer ───────────────────────────────────────────────────────────────── */
+/* Specific enough to beat f.css's footer rules, which leave room for the home page's phone bar. */
+.eeg-page .of-footer.eeg-footer {
+  display: block;
+  position: relative;
+  z-index: 1;
+  max-width: 50rem;
+  margin: 0 auto 2rem;
+  margin-inline: max(1rem, (100% - 50rem) / 2);
+  padding: 1.125rem 1.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.eeg-footer a:not(.of-btn) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.eeg-footer .of-actions {
+  margin-top: 0.875rem;
+}
+
+/* ── The game ─────────────────────────────────────────────────────────────── */
+.eeg-game {
+  margin-top: 1rem;
+}
+.eeg-hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 0.625rem;
+}
+.eeg-force {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.eeg-force[data-side='you'] {
+  text-align: right;
+}
+.eeg-force__label {
+  font-family: var(--of-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--of-soft);
+}
+.eeg-bar {
+  position: relative;
+  height: 0.75rem;
+  border-radius: 999px;
+  background: var(--eeg-bar-bg);
+  overflow: hidden;
+}
+.eeg-bar--small {
+  height: 0.5rem;
+}
+.eeg-bar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--of-accent);
+}
+/* Each bar fills toward its owner's side, as in the real game: the robot's from the middle to the left. */
+.eeg-force[data-side='robot'] .eeg-bar__fill {
+  inset: 0 0 0 auto;
+  background: var(--eeg-robot);
+}
+.eeg-tension .eeg-bar__fill {
+  background: var(--eeg-robot);
+}
+.eeg-timer {
+  min-width: 4.25rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid var(--of-rule);
+  font-family: var(--of-mono);
+  font-size: 1.375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.eeg-game[data-frozen] .eeg-timer {
+  color: var(--of-soft);
+}
+
+.eeg-arena {
+  position: relative;
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--eeg-dirt); /* the ground strip under the forest */
+  border: 1px solid var(--of-rule);
+}
+.eeg-forest {
+  position: absolute;
+  inset: 0 0 auto 0;
+  /* The canopy rows are cut: the image is drawn taller than its box and pinned to the bottom. */
+  background: url('/assets/eeg/forest.png') 0 100% / 100% calc(100% * 154 / 124) no-repeat;
+  image-rendering: pixelated;
+}
+.eeg-mark {
+  position: absolute;
+  width: 2px;
+  height: 6%;
+  translate: -50% 0;
+  background: var(--eeg-mark);
+}
+.eeg-lineup {
+  position: absolute;
+  inset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* One 50 ms step behind, so the rope glides instead of ticking. */
+  .eeg-lineup {
+    transition: transform 0.1s linear;
+  }
+}
+.eeg-rope {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.eeg-rope line {
+  stroke: var(--eeg-rope);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+  shape-rendering: crispEdges;
+}
+.eeg-flag {
+  fill: var(--eeg-flag);
+}
+.eeg-flag__pole {
+  fill: var(--eeg-flag-pole);
+}
+.eeg-sprite {
+  position: absolute;
+  display: none;
+  height: auto;
+  max-width: none;
+  image-rendering: pixelated;
+  pointer-events: none;
+  user-select: none;
+}
+.eeg-sprite[data-active] {
+  display: block;
+}
+.eeg-sprite[data-mirror] {
+  transform: scaleX(-1);
+}
+.eeg-banner {
+  position: absolute;
+  inset: 8% auto auto 50%;
+  translate: -50% 0;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  background: var(--eeg-banner-bg);
+  color: var(--eeg-banner-ink);
+  font-family: var(--of-display);
+  font-size: clamp(1rem, 3.4vw, 1.5rem);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.eeg-game[data-frozen] .eeg-banner {
+  background: var(--eeg-flag);
+}
+
+.eeg-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1rem;
+}
+.of-btn.eeg-hold {
+  min-width: 12rem;
+  min-height: 56px;
+  font-size: 1.0625rem;
+  /* don't touch / a held finger must not scroll, zoom, select text or open the callout menu,
+     or the browser cancels the pointer and the hold ends on its own. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.eeg-hold[data-holding] {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: 0 0 0 4px var(--of-glow);
+}
+.eeg-tension {
+  display: grid;
+  gap: 0.3rem;
+  flex: 1 1 8rem;
+  max-width: 14rem;
+}
+.eeg-hint {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  color: var(--of-soft);
+}
+
+@media (max-width: 29.99rem) {
+  .of-btn.eeg-hold {
+    width: 100%;
+  }
+  .eeg-tension {
+    max-width: none;
+  }
+  .eeg-timer {
+    min-width: 3.5rem;
+    font-size: 1.125rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .eeg-main {
+    padding-top: 6.5rem;
+    gap: 1.5rem;
+  }
+  .eeg-pair {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+  .eeg-hero {
+    padding: 2.25rem 2.25rem 2rem;
+  }
+}
+/* Centre the nav pill on wide screens too, over the centred column (f.css moves it left). */
+@media (min-width: 60rem) {
+  .of-nav.eeg-nav {
+    justify-content: center;
+  }
+}

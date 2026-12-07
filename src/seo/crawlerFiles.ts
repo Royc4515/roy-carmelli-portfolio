@@ -4,8 +4,15 @@ import type { Project } from '../types/index';
 import { SITE_DESCRIPTION, SITE_URL, siteUrl } from './site';
 import { leadSentence, projectAnchor } from './structuredData';
 
-/** Pages worth a search result: the one-page site and the CV, which ranks on its own for the name. */
-export const SITEMAP_PATHS = ['/', bio.resume.href] as const;
+/**
+ * Pages worth a search result: the home page, each project page on the site (Project.page),
+ * and the CV, which ranks on its own for the name.
+ */
+export const SITEMAP_PATHS: readonly string[] = [
+  '/',
+  ...allProjects.flatMap(p => (p.page ? [p.page] : [])),
+  bio.resume.href,
+];
 
 const escapeXml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -54,7 +61,9 @@ export function llmsTxt(projects: readonly Project[] = allProjects): string {
     if (inTier.length === 0) continue;
     lines.push(`## ${TIER_HEADINGS[tier]}`, '');
     for (const p of inTier) {
-      const links = [p.github && `[code](${p.github})`, p.live && `[live](${p.live})`].filter(Boolean).join(', ');
+      const links = [p.page && `[page](${siteUrl(p.page)})`, p.github && `[code](${p.github})`, p.live && `[live](${p.live})`]
+        .filter(Boolean)
+        .join(', ');
       lines.push(`- [${p.title}](${projectAnchor(p)}): ${leadSentence(p.description)}${links ? ` (${links})` : ''}`);
     }
     lines.push('');

@@ -1,0 +1,99 @@
+import { bio } from '../data/bio';
+
+/**
+ * Copy and settings for the EEG Tug of War page at /eeg. A team project: the page says "we"
+ * throughout and credits the three of us evenly (no one is singled out, Roy included).
+ * Every claim here is backed by github.com/yehogits/EEGgames (tug_of_war/README.md).
+ */
+
+export const EEG_PATH = '/eeg';
+export const EEG_REPO = 'https://github.com/yehogits/EEGgames';
+
+export const EEG_PAGE = {
+  /** <title> and og:title. */
+  title: `EEG Tug of War - an EEG game for training focus | ${bio.name}`,
+  /** Meta and OG description: short enough (~160 characters) to show whole in a search result. */
+  description:
+    'Tug of war with your brain: an EEG neurofeedback game for training focus, built in one day by a team of 3 at Bar-Ilan. Play the browser version.',
+  /** The game's own screenshot: the share card for this page, and the video's poster. */
+  image: { path: '/assets/eeg/screen_play.png', width: 1150, height: 760, alt: 'EEG Tug of War: Pixel Roy and a robot pulling a rope in a pixel-art forest, with the live focus plots below' },
+} as const;
+
+export interface TeamMember {
+  name: string;
+  /** LinkedIn profile, when known. */
+  linkedin?: string;
+}
+
+/** Credit order as agreed with the team. */
+export const TEAM: readonly TeamMember[] = [
+  { name: 'Peleg Abraham-Oz' },
+  { name: 'Yehonatan Erez' },
+  { name: 'Roy Carmelli', linkedin: bio.linkedin },
+];
+
+/**
+ * Names become links only once every member has a URL: linking one name and not the others
+ * would single that person out, which the even credit rule forbids.
+ */
+export const LINK_TEAM = TEAM.every(member => Boolean(member.linkedin));
+
+/**
+ * The demo recording. Until the file is in public/assets/eeg/, `src` is null and the page
+ * shows the poster with a "[Demo video]" placeholder instead of a broken player.
+ */
+export const EEG_VIDEO: { src: string | null; captions: string | null } = {
+  src: null,
+  captions: null,
+};
+
+/** Sprite sheet facts, from `POSES` in tug_of_war/tug_retro.py (sizes in sprite pixels). */
+export interface SpriteInfo {
+  file: string;
+  w: number;
+  h: number;
+  /** Scale to forest pixels: the source images were cut at different pixel densities. */
+  size: number;
+  /** x of the body's centre over the feet. */
+  anchor: number;
+  /** Where the rope is held. */
+  hand: readonly [number, number];
+}
+
+const sprite = (name: string, w: number, h: number, size: number, anchor: number, hand: [number, number]): SpriteInfo => ({
+  file: `/assets/eeg/${name}.png`,
+  w,
+  h,
+  size,
+  anchor,
+  hand,
+});
+
+export const SPRITES = {
+  'roy-pull-1': sprite('roy-pull-1', 79, 112, 0.8, 40, [68, 53]),
+  'roy-pull-2': sprite('roy-pull-2', 79, 112, 0.8, 40, [70, 52]),
+  'roy-win-1': sprite('roy-win-1', 52, 92, 1, 28, [28, 50]),
+  'roy-down': sprite('roy-down', 46, 88, 0.97, 23, [31, 59]),
+  'robot-pull-1': sprite('robot-pull-1', 107, 133, 0.73, 55, [99, 68]),
+  'robot-pull-2': sprite('robot-pull-2', 98, 135, 0.73, 50, [91, 68]),
+  'robot-win': sprite('robot-win', 105, 143, 0.73, 54, [80, 100]),
+  'robot-lose': sprite('robot-lose', 100, 136, 0.73, 54, [54, 100]),
+} as const;
+
+/**
+ * The arena in forest pixels: forest.png is 330x154 and, as in the real game, its top 30 rows
+ * (canopy) are cut to keep the scene short; a strip of dirt is added under the grass.
+ */
+export const ARENA = {
+  w: 330,
+  forestH: 124,
+  h: 130,
+  /** Where feet stand: the grass line (row 139 of forest.png, minus the 30 cut rows), plus 1. */
+  ground: 110,
+  center: 165,
+  /** Feet of the two players at rope 0, placed so the rope's middle (the flag) is on the centre line. */
+  robotX: 100,
+  royX: 220,
+  /** How far the line-up slides at rope = +-1: the losing side's feet reach the centre line. */
+  shift: 65,
+} as const;

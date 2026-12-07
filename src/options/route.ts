@@ -30,5 +30,14 @@ export function isClassicRoute(search: string): boolean {
 
 export const CLASSIC_HREF = '/?classic';
 
+/**
+ * The EEG Tug of War page, a real path (not a query) so it can be shared and indexed on its own.
+ * `/eeg.html` is the prerendered file vercel.json rewrites `/eeg` to: a direct hit on it renders
+ * the same page.
+ */
+export function isEegRoute(pathname: string): boolean {
+  return /^\/eeg(\/|\.html)?$/.test(pathname);
+}
+
 export const optionHref = (key: OptionKey) => `/?option=${key}`;
 export const CHOOSER_HREF = '/?options';

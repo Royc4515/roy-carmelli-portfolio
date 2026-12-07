@@ -16,6 +16,8 @@ export interface Project {
   tech: string[];
   github?: string;
   live?: string;
+  /** A page about the project on this site (a path such as "/eeg"), linked from its card. */
+  page?: string;
   tier: ProjectTier;
   status?: 'in-development';
   /** People who built it, when it was a team project (the copy says "team of N"). Solo when absent. */

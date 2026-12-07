@@ -214,3 +214,56 @@ describe('prerender entry', () => {
     }
   });
 });
+
+describe('/eeg page (dist/eeg.html)', () => {
+  it('rewrites the home head into the project page head', async () => {
+    const { EEG_HEAD, rewriteHead } = await import('./eegPage');
+    const doc = new DOMParser().parseFromString(rewriteHead(read('index.html'), EEG_HEAD), 'text/html');
+    expect(doc.title).toBe(EEG_HEAD.title);
+    expect(meta(doc, 'meta[name="description"]')).toBe(EEG_HEAD.description);
+    expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${SITE_URL}/eeg`);
+    expect(meta(doc, 'meta[property="og:url"]')).toBe(`${SITE_URL}/eeg`);
+    expect(meta(doc, 'meta[property="og:type"]')).toBe('website');
+    expect(meta(doc, 'meta[property="og:image"]')).toBe(EEG_HEAD.image.url);
+    expect(meta(doc, 'meta[name="twitter:title"]')).toBe(EEG_HEAD.title);
+    expect(doc.querySelector('meta[property^="profile:"]')).toBeNull();
+    // The rest of the template (boot card, theme script, icons) is kept.
+    expect(doc.getElementById('boot')).not.toBeNull();
+    expect(EEG_HEAD.description.length).toBeLessThanOrEqual(170);
+    expect(`${EEG_HEAD.title} ${EEG_HEAD.description}`).not.toMatch(/[–—]/);
+  });
+
+  it('fails loudly when the template lost a tag it rewrites', async () => {
+    const { EEG_HEAD, rewriteHead } = await import('./eegPage');
+    expect(() => rewriteHead(read('index.html').replace(/<link rel="canonical"[^>]*>/, ''), EEG_HEAD)).toThrow(/canonical/);
+  });
+
+  it('has JSON-LD for the page and the project whose references all resolve', async () => {
+    const { eegStructuredData } = await import('./eegPage');
+    const nodes = eegStructuredData({ dateModified: '2026-12-07' })['@graph'] as Node[];
+    const ids = new Set(nodes.map(n => n['@id']).filter(Boolean));
+    const refs = JSON.stringify(nodes).match(/"@id":"[^"]+"/g)!.map(r => r.slice('"@id":"'.length, -1));
+    for (const ref of refs) expect(ids, ref).toContain(ref);
+    const project = nodes.find(n => n['@id'] === IDS.project('eeg-tug-of-war'))!;
+    expect(project).toMatchObject({ '@type': 'SoftwareSourceCode', url: `${SITE_URL}/eeg`, codeRepository: 'https://github.com/yehogits/EEGgames' });
+    expect(project.contributor).toHaveLength(3);
+    expect(JSON.stringify(nodes)).not.toMatch(/[–—]|combat medic/i);
+  });
+
+  it('is in the sitemap and llms.txt, and its project card links it', () => {
+    expect(SITEMAP_PATHS).toContain('/eeg');
+    expect(sitemapXml()).toContain(`<loc>${SITE_URL}/eeg</loc>`);
+    expect(llmsTxt()).toContain(`[page](${SITE_URL}/eeg)`);
+    expect(projects.find(p => p.id === 'eeg-tug-of-war')).toMatchObject({ page: '/eeg', teamSize: 3 });
+  });
+
+  it('prerenders with one h1 and the playable game', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+    const { renderEeg } = await import('../entry-server');
+    const html = renderEeg();
+    vi.unstubAllGlobals();
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+    expect(html).toContain('Tug of war with your brain');
+    expect(html).toContain('role="meter"');
+  });
+});

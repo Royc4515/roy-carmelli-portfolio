@@ -412,6 +412,8 @@ export const PROJECT_ITEMS: Readonly<Record<string, ItemName>> = {
   groupie: 'groupie',
   'leet-for-berger': 'terminal',
   'fit-check': 'hanger',
+  // A game you play with your brain: the joystick item, which no other project uses.
+  'eeg-tug-of-war': 'joystick',
 };
 
 /** The item for a project, or `undefined` when it has none. */

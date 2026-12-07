@@ -268,6 +268,12 @@ function QuestActions({
 }) {
   const links = (
     <>
+      {project.page && (
+        // A page on this site: same tab.
+        <Button href={project.page} size="sm" aria-label={`Play and read more: ${project.title}`}>
+          Play
+        </Button>
+      )}
       {project.live && (
         <Button
           href={project.live}
@@ -315,7 +321,7 @@ function QuestActions({
       className={cx(
         'quest-actions',
         stacked && 'quest-actions--stacked',
-        project.live && project.github && 'quest-actions--pair',
+        (project.live || project.page) && project.github && 'quest-actions--pair',
       )}
     >
       <div className="quest-actions__links">{links}</div>

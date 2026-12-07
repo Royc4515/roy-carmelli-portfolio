@@ -3,5 +3,9 @@
   "regions": ["fra1"],
   "functions": {
     "api/chat.ts": { "maxDuration": 30 }
-  }
+  },
+  "rewrites": [
+    { "source": "/eeg", "destination": "/eeg.html" },
+    { "source": "/eeg/", "destination": "/eeg.html" }
+  ]
 }

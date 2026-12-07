@@ -81,6 +81,7 @@ describe('projectsUsing (real data)', () => {
   it('finds every project for a skill, in data order', () => {
     expect(ids('Python')).toEqual([
       'sommelier-bot',
+      'eeg-tug-of-war',
       'clr',
       'cognitive-correlation',
       'signal-processing',

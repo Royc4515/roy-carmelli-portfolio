@@ -14,7 +14,7 @@ describe('byTier', () => {
       'sommelier-bot',
       'leet-for-berger',
     ]);
-    expect(byTier(projects, 'side').map(p => p.id)).toEqual(['wolt-clone', 'groupie', 'career-predictor', 'clr']);
+    expect(byTier(projects, 'side').map(p => p.id)).toEqual(['eeg-tug-of-war', 'wolt-clone', 'groupie', 'career-predictor', 'clr']);
     expect(byTier(projects, 'research').map(p => p.id)).toEqual([
       'cognitive-correlation',
       'signal-processing',
@@ -62,6 +62,7 @@ describe('<Projects>', () => {
       'Leet-For-Berger - Interview Practice Platform',
     ]);
     expect(titlesIn('Side quests')).toEqual([
+      'EEG Tug of War - Neurofeedback Game',
       'Wolt Clone - Food-Delivery App',
       'Groupie - WhatsApp Year in Review',
       'CareerPredict AI',

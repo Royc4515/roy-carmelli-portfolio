@@ -82,7 +82,8 @@ export function projectNode(project: Project): JsonLd {
     description: leadSentence(project.description),
     abstract: project.tagline,
     genre: project.kind,
-    url: projectAnchor(project),
+    // A project with its own page on the site is best described by that page.
+    url: project.page ? siteUrl(project.page) : projectAnchor(project),
     ...(project.github && { codeRepository: project.github }),
     ...(project.github && languages.length > 0 && { programmingLanguage: languages }),
     keywords: project.tech.join(', '),

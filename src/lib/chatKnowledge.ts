@@ -57,8 +57,14 @@ function projectChunk(p: Project, repo: GithubRepo | undefined) {
     plain(p.description),
     p.highlights?.length ? `Highlights: ${p.highlights.map(plain).join('; ')}.` : '',
     `Tech: ${p.tech.join(', ')}.`,
-    p.github ? `Code: ${p.github}` : 'Code: private repo, shared on request.',
+    // Only Roy's own links survive the chat's link hook, so a teammate's repo is named, not linked.
+    p.github
+      ? p.github.toLowerCase().startsWith(bio.github.toLowerCase())
+        ? `Code: ${p.github}`
+        : `Code: public, in a teammate's GitHub repo, linked from ${p.page ? `${SITE_URL}${p.page}` : 'the project card'}.`
+      : 'Code: private repo, shared on request.',
     p.live ? `Live: ${p.live}` : '',
+    p.page ? `Page on this site (story, demo and a browser version to play): ${SITE_URL}${p.page}` : '',
     // The repo's README is not used here: the card is the reviewed version of the same story.
     repo ? `GitHub repo ${repo.name}: ${[repo.language, `last push ${repo.lastPush}`].filter(Boolean).join(', ')}.` : '',
   ];
@@ -66,7 +72,7 @@ function projectChunk(p: Project, repo: GithubRepo | undefined) {
     id: `site:project:${p.id}`,
     source: 'site' as const,
     title: plain(p.title),
-    url: p.live ?? p.github ?? projectAnchor(p),
+    url: p.page ? `${SITE_URL}${p.page}` : p.live ?? p.github ?? projectAnchor(p),
     text: lines.filter(Boolean).join('\n'),
     keywords: [...new Set([p.id, ...words(p.title), ...words(p.kind), ...p.tech.flatMap(words), ...(repo ? [repo.name.toLowerCase(), ...words(repo.name.replace(/[-_]/g, ' '))] : [])])],
   };

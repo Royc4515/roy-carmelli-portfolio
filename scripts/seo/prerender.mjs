@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Build step 3 of 3 (after `vite build` and `vite build --ssr`): writes the rendered page into
-// dist/index.html, adds the JSON-LD graph, and generates dist/sitemap.xml and dist/llms.txt.
+// Build step 3 of 3 (after `vite build` and `vite build --ssr`): writes the rendered pages into
+// dist/index.html and dist/eeg.html, adds their JSON-LD, and generates dist/sitemap.xml and dist/llms.txt.
 //
 // Why a DOM shim instead of making every component SSR-safe: a few hooks read the window in
 // their state initialisers (theme, media queries, the hero's viewport maths). Running the render
@@ -104,37 +104,55 @@ async function main() {
   muteLayoutEffectWarnings();
   const server = await import(pathToFileURL(resolve(SSR_DIR, 'entry-server.js')).href);
 
-  const appHtml = server.render();
-  if (!appHtml.includes('<h1')) throw new Error('prerender: the rendered page has no <h1>');
+  const indexPath = resolve(DIST, 'index.html');
+  // Every page starts from the same untouched template (index.html as Vite built it).
+  const template = await readFile(indexPath, 'utf8');
+  const attr = server.PRERENDERED_ATTR;
+
+  /** The template with a rendered page in #root and its JSON-LD in the head. */
+  function page(html, appHtml, jsonLd) {
+    if (!appHtml.includes('<h1')) throw new Error('prerender: a rendered page has no <h1>');
+    const headExtra = [
+      // Hidden only while JavaScript is about to replace it (src/main.tsx removes the attribute),
+      // so visitors get the exact first paint they had before; without JavaScript it shows.
+      `<style>#root[${attr}]{visibility:hidden}</style>`,
+      `<noscript><style>#root[${attr}]{visibility:visible}</style></noscript>`,
+      server.structuredDataScript(jsonLd),
+    ].join('\n    ');
+    // Both pages wear option F, whose styles are scoped under html[data-option] (src/main.tsx
+    // removes it again on every other page).
+    let out = replaceOnce(html, '<html lang="en">', '<html lang="en" data-option="f">', '<html>');
+    out = replaceOnce(out, '<div id="root"></div>', `<div id="root" ${attr}>${appHtml}</div>`, 'empty #root');
+    return replaceOnce(out, '</head>', `  ${headExtra}\n  </head>`, '</head>');
+  }
 
   const pageDate = commitDate('src', 'index.html', 'public');
-  const attr = server.PRERENDERED_ATTR;
-  const headExtra = [
-    // Hidden only while JavaScript is about to replace it (src/main.tsx removes the attribute),
-    // so visitors get the exact first paint they had before; without JavaScript it shows.
-    `<style>#root[${attr}]{visibility:hidden}</style>`,
-    `<noscript><style>#root[${attr}]{visibility:visible}</style></noscript>`,
-    server.structuredDataScript(server.structuredData({ dateModified: pageDate })),
-  ].join('\n    ');
+  const appHtml = server.render();
+  await writeFile(indexPath, page(template, appHtml, server.structuredData({ dateModified: pageDate })));
 
-  const indexPath = resolve(DIST, 'index.html');
-  let html = await readFile(indexPath, 'utf8');
-  // The live page is option F, whose styles are scoped under html[data-option] (src/main.tsx
-  // removes it again on every other page).
-  html = replaceOnce(html, '<html lang="en">', '<html lang="en" data-option="f">', '<html>');
-  html = replaceOnce(html, '<div id="root"></div>', `<div id="root" ${attr}>${appHtml}</div>`, 'empty #root');
-  html = replaceOnce(html, '</head>', `  ${headExtra}\n  </head>`, '</head>');
-  await writeFile(indexPath, html);
+  // /eeg: its own head (title, canonical, share card) on the same template. vercel.json
+  // rewrites /eeg to this file, so a direct hit gets the page, not the home snapshot.
+  const eegDate = commitDate('src/eeg', 'src/data/projects.ts', 'public/assets/eeg');
+  const eegHtml = server.renderEeg();
+  await writeFile(
+    resolve(DIST, `${server.EEG_PATH.slice(1)}.html`),
+    page(server.rewriteHead(template, server.EEG_HEAD), eegHtml, server.eegStructuredData({ dateModified: eegDate })),
+  );
 
   const lastmod = Object.fromEntries(
-    server.SITEMAP_PATHS.map(path => [path, path === '/' ? pageDate : commitDate(`public${path}`)]),
+    server.SITEMAP_PATHS.map(path => [
+      path,
+      path === '/' ? pageDate : path === server.EEG_PATH ? eegDate : commitDate(`public${path}`),
+    ]),
   );
   await writeFile(resolve(DIST, 'sitemap.xml'), server.sitemapXml(lastmod));
   await writeFile(resolve(DIST, 'llms.txt'), server.llmsTxt());
   await rm(SSR_DIR, { recursive: true, force: true });
 
-  const words = appHtml.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
-  console.log(`prerender: index.html (${words} words), sitemap.xml (${JSON.stringify(lastmod)}), llms.txt`);
+  const words = html => html.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+  console.log(
+    `prerender: index.html (${words(appHtml)} words), eeg.html (${words(eegHtml)} words), sitemap.xml (${JSON.stringify(lastmod)}), llms.txt`,
+  );
 }
 
 main().catch(err => {

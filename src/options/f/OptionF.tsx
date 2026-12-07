@@ -249,6 +249,13 @@ function Row({ project }: { project: Project }) {
         {project.status === 'in-development' && <span className="of-row__badge">In development</span>}
       </h3>
       <div className="of-row__links">
+        {/* A page on this site: same tab, no "opens in a new tab" arrow. */}
+        {project.page && (
+          <a className="of-link" href={project.page}>
+            Play it<span className="opt-sr">: {name}</span>
+            <ArrowRight className="of-link__icon" />
+          </a>
+        )}
         {project.live && <External href={project.live}>Live<span className="opt-sr">: {name}</span></External>}
         {project.github && <External href={project.github} icon={<Github />}>Source<span className="opt-sr">: {name}</span></External>}
         {/* An empty slot reads as a missing link; say why there is none. */}
