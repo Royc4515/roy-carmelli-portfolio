@@ -40,12 +40,12 @@ export interface TeamMember {
  * portfolio too, at his request (Dec 2026): this page lives on his site.
  */
 export const TEAM: readonly TeamMember[] = [
-  { name: 'Peleg Abraham-Oz', role: 'The focus equation', links: [{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/peleg-abraham-oz' }] },
+  { name: 'Peleg Abraham-Oz', role: 'Led how we measure focus, and the equation', links: [{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/peleg-abraham-oz' }] },
   // No personal link until he says he wants one (Roy, Dec 2026); Peleg's LinkedIn is there by request.
-  { name: 'Yehonatan Erez', role: 'The first prototype', links: [] },
+  { name: 'Yehonatan Erez', role: 'Built the engine and the game itself', links: [] },
   {
     name: bio.name,
-    role: "Real-data analysis and the game's look",
+    role: 'Led real-EEG analysis from open datasets, and the interface',
     links: [
       { label: 'LinkedIn', href: bio.linkedin },
       { label: 'GitHub', href: bio.github },
