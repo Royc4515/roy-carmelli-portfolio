@@ -71,7 +71,7 @@ html[data-option='f'] .eeg-page {
 .eeg-h2,
 .eeg-h3,
 .eeg-statement,
-.eeg-stat__v,
+.eeg-spec__v,
 .eeg-dev__what,
 .eeg-member__name {
   font-family: var(--of-display);
@@ -87,7 +87,8 @@ html[data-option='f'] .eeg-page {
   display: block;
 }
 .eeg-h1__soft {
-  color: var(--x-faint);
+  /* Lights up with the hero's focus (--focus is set on the hero). */
+  color: color-mix(in oklab, var(--x-ink) calc(var(--focus, 0) * 100%), var(--x-faint));
 }
 .eeg-h2 {
   margin-top: 0.9rem;
@@ -121,15 +122,15 @@ html[data-option='f'] .eeg-page {
 .eeg-gate,
 .eeg-step__n,
 .eeg-readout__k,
-.eeg-stat__k,
-.eeg-muscle__meter,
+.eeg-readout__s,
+.eeg-spec__k,
 .eeg-dev__when,
-.eeg-footer,
 .eeg-pad {
   font-family: var(--of-mono);
-  font-size: 0.6875rem;
+  /* 12px: the smallest a mono label stays readable on a phone. */
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .eeg-kicker {
@@ -139,13 +140,6 @@ html[data-option='f'] .eeg-page {
   color: var(--x-muscle);
 }
 
-.eeg-dot {
-  flex: none;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 50%;
-  background: var(--x-beta);
-}
 
 /* ── Section heads: a hairline that ends in a small brainwave ─────────────── */
 .eeg-head::before,
@@ -155,7 +149,8 @@ html[data-option='f'] .eeg-page {
   display: block;
   height: 14px;
   margin-bottom: 2.25rem;
-  background: var(--x-line);
+  /* The rule in the line colour, the blip at its end in the rope's amber (the mask cuts both out). */
+  background: linear-gradient(90deg, var(--x-line) calc(100% - 72px), color-mix(in oklab, var(--x-beta) 75%, transparent) 0);
   -webkit-mask:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 14'%3E%3Cpath d='M0 7h14l3-5 4 10 4-9 3 6 3-3 3 2h38' fill='none' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") right center / 72px 14px no-repeat,
     linear-gradient(#000 0 0) left center / calc(100% - 72px) 1px no-repeat;
@@ -181,9 +176,6 @@ html[data-option='f'] .eeg-page {
   white-space: nowrap;
   transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.25s var(--x-ease);
 }
-.eeg-btn:hover {
-  border-color: oklch(100% 0 0 / 0.45);
-}
 .eeg-btn:active {
   transform: scale(0.98);
 }
@@ -192,12 +184,8 @@ html[data-option='f'] .eeg-page {
   background: var(--x-ink);
   color: var(--x-bg);
 }
-.eeg-btn--primary:hover {
-  border-color: var(--x-beta);
-  background: var(--x-beta);
-}
 .eeg-btn--sm {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 1rem;
   font-size: 0.8125rem;
 }
@@ -220,9 +208,6 @@ html[data-option='f'] .eeg-page {
 .eeg-link span {
   transition: transform 0.25s var(--x-ease);
 }
-.eeg-link:hover span {
-  transform: translateX(3px);
-}
 .eeg-cta {
   display: flex;
   flex-wrap: wrap;
@@ -232,6 +217,33 @@ html[data-option='f'] .eeg-page {
 }
 .eeg-cta--center {
   justify-content: center;
+}
+
+/* Hover only where there is a pointer that hovers: on a touch screen a tap leaves it stuck on. */
+@media (hover: hover) {
+  .eeg-btn:hover {
+    border-color: oklch(100% 0 0 / 0.45);
+  }
+  .eeg-btn--primary:hover {
+    border-color: var(--x-beta);
+    background: var(--x-beta);
+  }
+  .eeg-btn--warn:hover {
+    border-color: var(--x-muscle);
+  }
+  .eeg-link:hover span {
+    transform: translateX(3px);
+  }
+  .eeg-nav__crumb:hover,
+  .eeg-nav__links a:hover,
+  .eeg-chapter:hover,
+  .eeg-footer a:hover {
+    color: var(--x-ink);
+  }
+  .eeg-member__link:hover {
+    color: var(--x-ink);
+    border-color: var(--x-ink);
+  }
 }
 
 /* ── Cards: flat panels, one hairline ─────────────────────────────────────── */
@@ -270,12 +282,16 @@ html[data-option='f'] .eeg-page {
 .eeg-nav__sep {
   color: var(--x-faint);
 }
-.eeg-nav__crumb:hover {
-  color: var(--x-ink);
-}
-.eeg-nav__brand {
+.eeg-nav__crumb,
+.eeg-nav__brand,
+.eeg-nav__links a {
+  /* 44px tall tap targets inside the 60px bar. */
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.eeg-nav__brand {
   gap: 0.45rem;
   font-weight: 600;
 }
@@ -297,9 +313,6 @@ html[data-option='f'] .eeg-page {
   color: var(--x-soft);
   transition: color 0.2s ease;
 }
-.eeg-nav__links a:hover {
-  color: var(--x-ink);
-}
 .eeg-nav .eeg-btn--sm {
   margin-left: auto;
 }
@@ -313,11 +326,6 @@ html[data-option='f'] .eeg-page {
   min-height: max(42rem, 100svh);
   padding: 6.5rem 1.25rem 1.5rem;
   overflow: hidden;
-  /* Pressing anywhere on the scene focuses; the cursor says so. */
-  cursor: grab;
-}
-.eeg-hero[data-holding] {
-  cursor: grabbing;
 }
 .eeg-hero__inner {
   position: relative;
@@ -349,6 +357,12 @@ html[data-option='f'] .eeg-page {
   width: clamp(560px, min(100vw, 150svh), 1700px);
   aspect-ratio: 330 / 130;
   translate: -50% 0;
+  /* Pressing the scene focuses too. A vertical swipe still scrolls the page (and ends the hold). */
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .eeg-scene__forest {
   position: absolute;
@@ -357,8 +371,9 @@ html[data-option='f'] .eeg-page {
   /* The canopy rows are cut, as in the game: drawn taller than the box, pinned to the bottom. */
   background: url('/assets/eeg/forest.png') 0 100% / 100% calc(100% * 154 / 124) no-repeat;
   image-rendering: pixelated;
-  /* Night in the forest: the characters stay lit, the world falls back. */
-  filter: brightness(0.42) saturate(0.7);
+  /* Night in the forest: the characters stay lit, the world falls back. Focus (--focus, 0 to 1,
+     from HeroScene) brings the daylight up: the whole scene answers the visitor's hold. */
+  filter: brightness(calc(0.42 + var(--focus, 0) * 0.4)) saturate(calc(0.7 + var(--focus, 0) * 0.25));
 }
 .eeg-scene__veil {
   position: absolute;
@@ -420,6 +435,7 @@ html[data-option='f'] .eeg-page {
   position: relative;
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
   min-height: 44px;
   padding: 0 1.125rem 0 2.75rem;
   border: 0;
@@ -452,13 +468,25 @@ html[data-option='f'] .eeg-page {
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
 }
 .eeg-readout {
+  display: grid;
+  gap: 0.1rem;
+  margin-left: 1rem;
+  line-height: 1.2;
+}
+.eeg-readout__k {
+  font-size: 0.625rem;
+  color: var(--x-faint);
+}
+.eeg-readout__row {
   display: flex;
   align-items: baseline;
   gap: 0.6rem;
-  margin-left: 1rem;
 }
-.eeg-readout__k {
-  color: var(--x-faint);
+.eeg-readout__s {
+  color: var(--x-soft);
+}
+.eeg-hero[data-holding] .eeg-readout__s {
+  color: var(--x-ink);
 }
 .eeg-readout__v {
   min-width: 3.4rem;
@@ -469,38 +497,35 @@ html[data-option='f'] .eeg-page {
   color: color-mix(in oklab, var(--x-beta) calc(var(--focus, 0) * 100%), var(--x-soft));
 }
 
-/* ── Numbers ──────────────────────────────────────────────────────────────── */
-.eeg-stats {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+/* ── The spec strip ──────────────────────────────────────────────────────── */
+.eeg-specs {
   max-width: 84rem;
   margin: 0 auto;
-  border-block: 1px solid var(--x-line);
+  padding: 0 1.25rem 2.5rem;
 }
-.eeg-stat {
-  padding: 1.75rem 1.25rem;
+.eeg-specs__list {
+  display: grid;
+  border-top: 1px solid var(--x-line);
 }
-.eeg-stat:nth-child(odd) {
-  border-right: 1px solid var(--x-line);
-}
-.eeg-stat:nth-child(-n + 2) {
+.eeg-spec {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1.1rem 0;
   border-bottom: 1px solid var(--x-line);
 }
-.eeg-stat__v {
-  font-size: clamp(2.75rem, 5.5vw, 4.5rem);
-  font-weight: 300;
-  line-height: 1;
-  letter-spacing: -0.05em;
-  font-variant-numeric: tabular-nums;
-}
-.eeg-stat__u {
-  margin-left: 0.04em;
+.eeg-spec__k {
   color: var(--x-faint);
 }
-.eeg-stat__k {
-  margin-top: 0.75rem;
+.eeg-spec__v {
+  font-size: 1.1875rem;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.eeg-specs__stack {
+  margin-top: 1.25rem;
+  font-size: 0.9375rem;
   color: var(--x-faint);
-  line-height: 1.5;
 }
 
 /* ── Sections ─────────────────────────────────────────────────────────────── */
@@ -533,8 +558,8 @@ html[data-option='f'] .eeg-page {
 }
 
 /* Why: the statement lights up word by word as it is read. */
-/* Straight after the stats rule the dark gap read as an empty band, so the paper meets it. */
-.eeg-stats + .eeg-paper {
+/* Straight after the spec strip a dark gap read as an empty band, so the paper meets it. */
+.eeg-specs + .eeg-paper {
   margin-top: 0;
 }
 .eeg-why .eeg-kicker {
@@ -599,10 +624,14 @@ html[data-option='f'] .eeg-page {
 }
 .eeg-stage__labels span {
   position: absolute;
-  left: 1.125rem;
+  left: 0.75rem;
   translate: 0 calc(-100% - 1.1rem);
+  /* A backing so the label never strikes through the trace under it. */
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: var(--x-bg-2);
   font-family: var(--of-mono);
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   white-space: pre;
@@ -632,12 +661,13 @@ html[data-option='f'] .eeg-page {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 52vh;
+  min-height: 42vh;
   padding: 2rem 0;
   transition: opacity 0.5s ease;
 }
 .eeg-root[data-motion] .eeg-step:not([data-on]) {
-  opacity: 0.25;
+  /* Dimmed, still readable (about 4.5:1). */
+  opacity: 0.45;
 }
 .eeg-step__n {
   color: var(--x-beta);
@@ -670,19 +700,13 @@ html[data-option='f'] .eeg-page {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 0.75rem 1rem;
   padding: 0 1.125rem 1.125rem;
-}
-.eeg-muscle__meter {
-  color: var(--x-faint);
 }
 .eeg-btn--warn {
   border-color: oklch(63% 0.19 28 / 0.6);
   color: var(--x-muscle);
-}
-.eeg-btn--warn:hover {
-  border-color: var(--x-muscle);
 }
 .eeg-btn--warn[aria-pressed='true'] {
   background: var(--x-muscle);
@@ -704,16 +728,22 @@ html[data-option='f'] .eeg-page {
   padding: clamp(0.875rem, 3vw, 1.75rem);
 }
 .eeg-callback {
-  margin-top: 1.25rem;
-  text-align: center;
-  font-family: var(--of-mono);
-  font-size: 0.8125rem;
-  color: var(--x-muscle);
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--x-line);
+  font-size: 0.9375rem;
+  color: var(--x-soft);
+}
+.eeg-callback a {
+  color: var(--x-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Demo: the recording, big. */
 .eeg-glass.eeg-video {
-  max-width: 72rem;
+  /* Never taller than the screen under the nav, or its controls fall off the bottom. */
+  max-width: min(72rem, calc((100svh - 160px) * 1150 / 760));
   margin: 3.5rem auto 0;
   overflow: hidden;
   background: var(--x-bg-2);
@@ -735,17 +765,15 @@ html[data-option='f'] .eeg-page {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 0.875rem;
   border: 1px solid transparent;
+  white-space: nowrap;
   border-radius: 999px;
   background: transparent;
   color: var(--x-faint);
   font-size: 0.875rem;
   transition: border-color 0.2s ease, color 0.2s ease;
-}
-.eeg-chapter:hover {
-  color: var(--x-ink);
 }
 .eeg-chapter[aria-current] {
   color: var(--x-ink);
@@ -786,7 +814,7 @@ html[data-option='f'] .eeg-page {
   stroke-width: 1.2;
 }
 .eeg-dev__sensor {
-  fill: var(--x-muscle);
+  fill: oklch(70% 0.14 70); /* the rope's amber, deepened to read on paper */
   stroke: none;
 }
 .eeg-dev__when {
@@ -810,29 +838,15 @@ html[data-option='f'] .eeg-page {
 }
 .eeg-glass.eeg-member {
   display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  column-gap: 1rem;
+  align-content: start;
   padding: 1.5rem 0;
   border: 0;
   border-bottom: 1px solid var(--x-line);
   border-radius: 0;
   background: none;
 }
-.eeg-member__avatar {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 1px solid var(--x-line);
-  border-radius: 50%;
-  color: var(--x-soft);
-  font-family: var(--of-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-}
 .eeg-member__name {
-  font-size: 1.375rem;
+  font-size: 1.625rem;
   font-weight: 400;
   line-height: 1.2;
   letter-spacing: -0.03em;
@@ -844,7 +858,6 @@ html[data-option='f'] .eeg-page {
   color: var(--x-faint);
 }
 .eeg-member__links {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -872,26 +885,39 @@ html[data-option='f'] .eeg-page {
     border-color 0.2s var(--x-ease),
     background-color 0.2s var(--x-ease);
 }
-.eeg-member__link:hover {
-  color: var(--x-ink);
-  border-color: var(--x-ink);
-}
 .eeg-member__link:focus-visible {
   outline: 2px solid var(--x-beta);
   outline-offset: 2px;
 }
-.eeg-made__note {
-  margin: 2rem auto 0;
-  text-align: center;
-}
 
 .eeg-footer {
   margin-top: clamp(5.5rem, 12vw, 8rem);
-  padding: 2rem 1.25rem 2.5rem;
+  padding: 2rem 1.25rem max(2.5rem, env(safe-area-inset-bottom));
   border-top: 1px solid var(--x-line);
   text-align: center;
+  font-size: 0.875rem;
   color: var(--x-faint);
-  line-height: 1.8;
+  line-height: 1.7;
+}
+.eeg-footer__names {
+  color: var(--x-soft);
+}
+.eeg-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.eeg-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  color: var(--x-soft);
+  transition: color 0.2s ease;
 }
 
 /* ── The game, re-skinned for the dark page ───────────────────────────────── */
@@ -969,6 +995,12 @@ html[data-option='f'] .eeg-page {
   /* The canopy rows are cut: the image is drawn taller than its box and pinned to the bottom. */
   background: url('/assets/eeg/forest.png') 0 100% / 100% calc(100% * 154 / 124) no-repeat;
   image-rendering: pixelated;
+  /* The same night as the hero until a round starts, then the lights come up. */
+  filter: brightness(0.6) saturate(0.8);
+  transition: filter 0.6s var(--x-ease);
+}
+.eeg-game[data-phase='playing'] .eeg-forest {
+  filter: none;
 }
 .eeg-mark {
   position: absolute;
@@ -1072,20 +1104,129 @@ html[data-option='f'] .eeg-page {
   font-size: 0.875rem;
   color: var(--x-faint);
 }
+.eeg-hint--touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .eeg-hint--keys {
+    display: none;
+  }
+  .eeg-hint--touch {
+    display: inline;
+  }
+}
 
 /* ── Screen sizes ─────────────────────────────────────────────────────────── */
-@media (max-width: 29.99rem) {
-  .eeg-nav__crumb,
-  .eeg-nav__sep {
+/* Phones and tablets: the scene leaves the background and becomes its own band, under the copy
+   and above the hold control, wide enough to hold both players through the whole pull (HeroScene
+   shortens the pull on these screens, NARROW_QUERY). */
+@media (max-width: 59.99rem) {
+  .eeg-hero {
+    min-height: 0;
+    padding-top: 5rem;
+    padding-bottom: 1rem;
+  }
+  /* The scene comes first in the markup (it is the desktop backdrop); here it reads after the copy. */
+  .eeg-hero__inner {
+    order: 1;
+  }
+  .eeg-scene {
+    order: 2;
+    position: relative;
+    z-index: 0;
+    flex: none;
+    left: 50%;
+    bottom: auto;
+    width: min(130vw, 160svh);
+    margin-top: 1rem;
+  }
+  .eeg-scene__veil {
+    background:
+      linear-gradient(to bottom, var(--x-bg) 0%, oklch(12.5% 0.008 150 / 0.4) 25%, transparent 45%),
+      linear-gradient(to right, var(--x-bg) 0%, transparent 9%, transparent 91%, var(--x-bg) 100%),
+      linear-gradient(to top, var(--x-bg) 0%, transparent 8%);
+  }
+  .eeg-hold-bar {
+    order: 3;
+    /* Docked on the dirt strip under the players' feet (the scene's bottom 15%), not over them. */
+    margin: -1.5rem auto 0;
+  }
+  /* The chapter row scrolls sideways instead of wrapping into ragged rows. */
+  .eeg-chapters {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .eeg-chapters::-webkit-scrollbar {
     display: none;
+  }
+  .eeg-chapter {
+    flex: none;
+    scroll-snap-align: start;
+  }
+}
+@media (max-width: 29.99rem) {
+  .eeg-nav__bar {
+    gap: 0.45rem;
+    font-size: 0.8125rem;
   }
   .eeg-stage__bar {
     padding-inline: 0.875rem;
   }
   .eeg-stage__bar > * {
-    font-size: 0.625rem;
     letter-spacing: 0.06em;
     white-space: nowrap;
+  }
+  .eeg-hold-bar {
+    padding-right: 0.875rem;
+  }
+  .eeg-pad {
+    padding-right: 0.9rem;
+  }
+  .eeg-readout {
+    margin-left: 0.75rem;
+  }
+  .eeg-pad {
+    letter-spacing: 0.06em;
+  }
+  /* One call to action above the fold on a phone: the demo is a scroll away. */
+  .eeg-hero .eeg-link {
+    display: none;
+  }
+  .eeg-eyebrow {
+    margin-bottom: 0.875rem;
+  }
+  /* Devices: a list with the drawing beside the words, not three tall stacked discs. */
+  .eeg-devices {
+    gap: 1.25rem;
+    text-align: left;
+  }
+  .eeg-dev {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr;
+    column-gap: 1.25rem;
+    align-items: center;
+  }
+  .eeg-dev__art {
+    grid-row: span 2;
+    width: 5.5rem;
+    height: 5.5rem;
+    padding: 0.7rem;
+  }
+  .eeg-dev__when {
+    align-self: end;
+    margin-top: 0;
+  }
+  .eeg-dev__what {
+    align-self: start;
+    font-size: 1.1875rem;
+  }
+  .eeg-device {
+    padding: 0.75rem;
   }
   .eeg-stage__plot {
     aspect-ratio: 16 / 10;
@@ -1106,17 +1247,18 @@ html[data-option='f'] .eeg-page {
   .eeg-section {
     padding-inline: 2rem;
   }
-  .eeg-stats {
-    grid-template-columns: repeat(4, 1fr);
+  .eeg-specs {
+    padding-inline: 2rem;
   }
-  .eeg-stat {
-    padding: 2.5rem 2rem;
+  .eeg-specs__list {
+    grid-template-columns: repeat(2, 1fr);
+    column-gap: 2rem;
   }
-  .eeg-stat:nth-child(-n + 2) {
-    border-bottom: 0;
+  .eeg-nav__links {
+    display: flex;
   }
-  .eeg-stat:not(:last-child) {
-    border-right: 1px solid var(--x-line);
+  .eeg-nav .eeg-btn--sm {
+    margin-left: 1.25rem;
   }
   .eeg-devices {
     grid-template-columns: repeat(3, 1fr);
@@ -1140,25 +1282,16 @@ html[data-option='f'] .eeg-page {
     column-gap: 2rem;
   }
   .eeg-glass.eeg-member {
-    grid-template-columns: 1fr;
-    align-items: start;
-    row-gap: 0.3rem;
     padding: 2rem 0;
     border-bottom: 0;
-  }
-  .eeg-member__avatar {
-    margin-bottom: 1.25rem;
   }
   .eeg-member__links {
     margin-top: 1.25rem;
   }
 }
 @media (min-width: 60rem) {
-  .eeg-nav__links {
-    display: flex;
-  }
-  .eeg-nav .eeg-btn--sm {
-    margin-left: 1.25rem;
+  .eeg-specs__list {
+    grid-template-columns: repeat(4, 1fr);
   }
   /* The headline left, the pitch on the right, both above the scene. */
   .eeg-hero__inner {
@@ -1194,6 +1327,68 @@ html[data-option='f'] .eeg-page {
   }
 }
 
+/* Landscape phones: a short screen. The stage stops being sticky (it would hide the steps), the
+   game card fits the height and the headline shrinks. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .eeg-h1 {
+    font-size: clamp(2.25rem, 6vw, 3.5rem);
+  }
+  /* Copy on the left, the scene and its control on the right: a 390px-tall screen has no room to
+     stack them, and the scene is the point. */
+  .eeg-hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 1.5rem;
+    padding-top: 4.5rem;
+  }
+  .eeg-hero__inner {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .eeg-hero__side {
+    margin-top: 1rem;
+  }
+  .eeg-scene {
+    grid-column: 2;
+    grid-row: 1;
+    left: auto;
+    width: 100%;
+    margin-top: 0;
+    translate: none;
+  }
+  .eeg-hold-bar {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: center;
+  }
+  .eeg-stage {
+    position: relative;
+    top: auto;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+  .eeg-stage__plot {
+    aspect-ratio: 21 / 9;
+  }
+  .eeg-step {
+    min-height: 0;
+    padding: 1.5rem 0;
+  }
+  .eeg-root[data-motion] .eeg-step:not([data-on]) {
+    opacity: 1;
+  }
+  .eeg-device {
+    /* The arena is 330:130; leave room for the HUD and the button under it. */
+    max-width: calc((100svh - 190px) * 330 / 130 + 2rem);
+  }
+  .eeg-hint {
+    display: none;
+  }
+}
+
 /* ── Motion: only for those who have not asked for less ───────────────────── */
 @media (prefers-reduced-motion: no-preference) {
   .eeg-rise {
@@ -1202,10 +1397,7 @@ html[data-option='f'] .eeg-page {
   }
   /* The scene comes up out of the dark, like a stage light. */
   .eeg-scene {
-    animation: eeg-fade 2.2s ease both;
-  }
-  .eeg-stage__live .eeg-dot {
-    animation: eeg-pulse 2.4s ease-in-out infinite;
+    animation: eeg-fade 1.6s var(--x-ease) both;
   }
   .eeg-stage__labels,
   .eeg-callback {
@@ -1245,11 +1437,6 @@ html[data-option='f'] .eeg-page {
 @keyframes eeg-fade {
   from {
     opacity: 0;
-  }
-}
-@keyframes eeg-pulse {
-  50% {
-    opacity: 0.35;
   }
 }
 @keyframes eeg-draw {

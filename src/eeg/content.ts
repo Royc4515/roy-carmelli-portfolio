@@ -7,6 +7,8 @@ import { bio } from '../data/bio';
  */
 
 export const EEG_PATH = '/eeg';
+/** The page ground (--x-bg, oklch(12.5% 0.008 150)) in hex, for the browser bar's theme-color. */
+export const EEG_THEME_COLOR = '#050705';
 export const EEG_REPO = 'https://github.com/yehogits/EEGgames';
 
 export const EEG_PAGE = {
@@ -39,8 +41,8 @@ export interface TeamMember {
  */
 export const TEAM: readonly TeamMember[] = [
   { name: 'Peleg Abraham-Oz', role: 'The focus equation', links: [{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/peleg-abraham-oz' }] },
-  // No LinkedIn found (Dec 2026); his GitHub, where the game lives, as agreed with Roy.
-  { name: 'Yehonatan Erez', role: 'The first prototype', links: [{ label: 'GitHub', href: 'https://github.com/yehogits' }] },
+  // No personal link until he says he wants one (Roy, Dec 2026); Peleg's LinkedIn is there by request.
+  { name: 'Yehonatan Erez', role: 'The first prototype', links: [] },
   {
     name: bio.name,
     role: "Real-data analysis and the game's look",
@@ -66,6 +68,8 @@ export interface VideoChapter {
  */
 export const EEG_VIDEO = {
   src: '/assets/eeg/tug-of-war-demo.mp4',
+  /** The real game's screen (quantised to 128 colours: a third of the size, no visible change). */
+  poster: { path: '/assets/eeg/screen_play.png', width: 1150, height: 760 },
   captions: '/assets/eeg/tug-of-war-demo.en.vtt',
   /** For the page's JSON-LD (ISO 8601). */
   duration: 'PT43S',

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 
 /**
  * Motion helpers for the /eeg landing page: a canvas loop that only runs while it can be seen,
@@ -120,7 +120,9 @@ export function useCanvasLoop(draw: (frame: Frame) => void): { canvasRef: RefObj
     };
   }, []);
 
-  return { canvasRef, redraw: () => redrawRef.current() };
+  // Stable, so a caller can list it in an effect's dependencies without rerunning every render.
+  const redraw = useCallback(() => redrawRef.current(), []);
+  return { canvasRef, redraw };
 }
 
 /**

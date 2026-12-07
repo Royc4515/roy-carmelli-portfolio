@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { ARENA, SPRITES, type SpriteInfo } from './content';
 import {
   TUG,
@@ -51,6 +51,9 @@ export function Actor({ names, active, footX, mirror }: { names: readonly (keyof
     </>
   );
 }
+
+/** How long after a round ends a press is ignored (see `endedAt`). */
+const RESTART_LOCK_MS = 700;
 
 function ForceMeter({ label, value, side }: { label: string; value: number; side: 'robot' | 'you' }) {
   const shown = Math.round(value * 10) / 10;
@@ -109,7 +112,20 @@ export function TugOfWar({ onFreeze }: { onFreeze?: () => void }) {
     if (state.everFroze) onFreeze?.();
   }, [state.everFroze, onFreeze]);
 
-  const down = () => setState(s => (s.phase === 'playing' ? press(s) : startRound(s)));
+  // When the last round ended (wall clock): a press in the next moment is the same finger still
+  // pulling, and restarting on it would wipe "You win!" before it can be read.
+  const endedAt = useRef(0);
+  useEffect(() => {
+    if (state.phase === 'won' || state.phase === 'lost') endedAt.current = performance.now();
+  }, [state.phase]);
+
+  const down = () =>
+    setState(s => {
+      if (s.phase === 'playing') return press(s);
+      if (s.phase !== 'ready' && performance.now() - endedAt.current < RESTART_LOCK_MS) return s;
+      // The finger that starts the round is already holding: it counts from the first step.
+      return press(startRound(s));
+    });
   const up = () => setState(release);
 
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
@@ -143,7 +159,8 @@ export function TugOfWar({ onFreeze }: { onFreeze?: () => void }) {
   return (
     <div className="eeg-game" data-phase={state.phase} data-frozen={frozen ? '' : undefined}>
       <div className="eeg-hud">
-        <ForceMeter label="Robot" value={state.cpu} side="robot" />
+        {/* The robot only pulls once the round is on; a full bar before Start read as a head start. */}
+        <ForceMeter label="Robot" value={state.phase === 'ready' ? 0 : state.cpu} side="robot" />
         <p className="eeg-timer">
           <span className="opt-sr">Time left: </span>
           {`0:${String(seconds).padStart(2, '0')}`}
@@ -204,8 +221,11 @@ export function TugOfWar({ onFreeze }: { onFreeze?: () => void }) {
           </div>
         </div>
       </div>
+      {/* Both hints are in the page; CSS shows the one for the device in hand (no Space key on a phone). */}
       <p className="eeg-hint">
-        Hold the button, or Space, to focus. Let go and your focus drops. Tapping fast counts as a tense face.
+        <span className="eeg-hint--keys">Hold the button, or Space, to focus.</span>
+        <span className="eeg-hint--touch">Hold the button to focus.</span> Let go and your focus drops. Tap fast and the game
+        reads it as a tense face: the rope freezes, just like in the real game.
       </p>
     </div>
   );

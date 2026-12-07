@@ -10,7 +10,16 @@ interface HeroSceneProps {
   host: RefObject<HTMLElement>;
   /** Gets the live focus score as text. */
   readout: RefObject<HTMLElement>;
+  /** Gets a word for the score ("Drifting" or "Focused"), so a bare number never has to explain itself. */
+  mood: RefObject<HTMLElement>;
 }
+
+/** Rope positions at rest and while held. Narrow screens crop the scene, so the pull is shorter there. */
+const ROPE = { wide: { rest: -0.35, held: 0.8 }, narrow: { rest: -0.2, held: 0.45 } } as const;
+// Same breakpoint as the in-flow phone hero in eeg.css.
+const NARROW_QUERY = '(max-width: 59.99rem)';
+/** Above this score the readout says "Focused". */
+const FOCUSED_AT = 0.6;
 
 const ROY = ['roy-pull-1', 'roy-pull-2'] as const;
 const ROBOT = ['robot-pull-1', 'robot-pull-2'] as const;
@@ -23,7 +32,7 @@ const TAU = Math.PI * 2;
  * visitor holds, it tightens into a fast ripple and the line-up slides toward Roy. The same
  * shift (slow waves down, fast waves up) is what the real game scores.
  */
-export function HeroScene({ holding, host, readout }: HeroSceneProps) {
+export function HeroScene({ holding, host, readout, mood }: HeroSceneProps) {
   const holdingRef = useRef(holding);
   holdingRef.current = holding;
   const [frame, setFrame] = useState(0);
@@ -43,7 +52,9 @@ export function HeroScene({ holding, host, readout }: HeroSceneProps) {
     const scene = sceneRef.current;
     if (!scene) return;
     const still = prefersReducedMotion();
-    const s = { level: 0, rope: -0.35, t: 0, shown: '' };
+    const narrow = window.matchMedia?.(NARROW_QUERY);
+    const rope = () => (narrow?.matches ? ROPE.narrow : ROPE.wide);
+    const s = { level: 0, rope: rope().rest as number, t: 0, shown: '', mood: '' };
     let raf = 0;
     let last = 0;
     let visible = false;
@@ -53,7 +64,7 @@ export function HeroScene({ holding, host, readout }: HeroSceneProps) {
       const target = holdingRef.current ? 1 : 0;
       // Focus builds slower than it fades, as it does with the real headset.
       s.level = still ? target : s.level + (target - s.level) * (1 - Math.exp(-dt * (target > s.level ? 1.4 : 1.1)));
-      const ropeTarget = holdingRef.current ? 0.8 : -0.35;
+      const ropeTarget = holdingRef.current ? rope().held : rope().rest;
       s.rope = still ? ropeTarget : s.rope + (ropeTarget - s.rope) * (1 - Math.exp(-dt * 0.8));
       s.t += dt;
       const { level: L, t } = s;
@@ -64,6 +75,11 @@ export function HeroScene({ holding, host, readout }: HeroSceneProps) {
       if (text !== s.shown && readout.current) {
         readout.current.textContent = text;
         s.shown = text;
+      }
+      const word = score > FOCUSED_AT ? 'Focused' : 'Drifting';
+      if (word !== s.mood && mood.current) {
+        mood.current.textContent = word;
+        s.mood = word;
       }
       if (lineupRef.current) lineupRef.current.style.transform = `translateX(${((s.rope * ARENA.shift) / ARENA.w) * 100}%)`;
 
@@ -111,13 +127,17 @@ export function HeroScene({ holding, host, readout }: HeroSceneProps) {
     });
     const onDocument = () => (document.hidden ? stop() : start());
     document.addEventListener('visibilitychange', onDocument);
+    // A rotated phone crosses the breakpoint: a still page has to repaint at the new rope range.
+    const onNarrow = () => paint(0);
+    narrow?.addEventListener?.('change', onNarrow);
     return () => {
+      narrow?.removeEventListener?.('change', onNarrow);
       stop();
       offVisible();
       document.removeEventListener('visibilitychange', onDocument);
       stillPaint.current = () => {};
     };
-  }, [host, readout]);
+  }, [host, readout, mood]);
 
   // With reduced motion there is no loop, so a change of hold has to repaint by hand.
   useEffect(() => stillPaint.current(), [holding]);

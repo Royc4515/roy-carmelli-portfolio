@@ -12,7 +12,7 @@ import { readTokens, useCanvasLoop } from './motion';
  */
 export type ScopeMode = 'read' | 'score' | 'pull' | 'muscle';
 
-const TOKENS = ['ink', 'line', 'alpha', 'beta', 'theta', 'muscle'] as const;
+const TOKENS = ['ink', 'line', 'alpha', 'beta', 'theta', 'muscle', 'faint'] as const;
 const N = 320; // samples across the screen
 const RATE = 300; // samples per second of signal: the screen shows about one second
 const SPEED = 105; // samples per second of wall time, so the signal runs at about a third of real speed
@@ -248,13 +248,22 @@ export function Scope({ mode, tense = false, label }: ScopeProps) {
           } else open = false;
         }
         ctx.stroke();
-        const meterY = h * 0.84;
+        // The face-tension meter, labelled on the canvas so the label sits on the bar it names.
+        const inset = 18;
+        const meterY = h - 22;
+        const meterW = w - inset * 2;
+        ctx.font = '500 11px "IBM Plex Mono", ui-monospace, monospace';
+        ctx.fillStyle = c.faint;
+        ctx.fillText('FACE TENSION', inset, meterY - 10);
         ctx.fillStyle = c.line;
-        roundRect(ctx, 0, meterY, w, 8, 4);
+        roundRect(ctx, inset, meterY, meterW, 6, 3);
         ctx.fill();
-        ctx.fillStyle = c.muscle;
-        roundRect(ctx, 0, meterY, Math.max(8, w * s.tension), 8, 4);
-        ctx.fill();
+        // No sliver at zero: an empty meter must read as calm.
+        if (s.tension > 0.01) {
+          ctx.fillStyle = c.muscle;
+          roundRect(ctx, inset, meterY, meterW * s.tension, 6, 3);
+          ctx.fill();
+        }
         break;
       }
     }

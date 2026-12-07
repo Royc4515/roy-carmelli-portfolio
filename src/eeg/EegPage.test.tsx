@@ -35,12 +35,13 @@ describe('<EegPage>', () => {
     expect(container.querySelectorAll('h1')).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1, name: /^Tug of war with your brain\.$/ })).toBeInTheDocument();
     const sections = [...container.querySelectorAll('main > section[id]')].map(el => el.id);
-    expect(sections).toEqual(['top', 'why', 'how', 'muscle', 'play', 'demo', 'next', 'team']);
+    expect(sections).toEqual(['top', 'why', 'play', 'how', 'muscle', 'demo', 'next', 'team']);
     for (const heading of ['Brainwaves in. Rope out.', "Squinting won't help.", 'No headset? Your finger will do.', 'Watch it run.', 'From the lab to your ears.', 'By three of us.']) {
       expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument();
     }
-    for (const link of screen.getAllByRole('link', { name: /Read the code/ })) expect(link).toHaveAttribute('href', EEG_REPO);
-    expect(screen.getByRole('link', { name: 'See more of my work' }).getAttribute('href')).toMatch(/^\/#project-/);
+    for (const link of screen.getAllByRole('link', { name: /Read the code|Code on GitHub/ })) expect(link).toHaveAttribute('href', EEG_REPO);
+    expect(screen.getByRole('link', { name: /^More of Roy's work/ }).getAttribute('href')).toMatch(/^\/#project-/);
+    expect(screen.getByRole('link', { name: "Roy Carmelli's portfolio" })).toHaveAttribute('href', '/');
     // Every in-page link lands on a real section.
     for (const a of container.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
       expect(container.querySelector(a.getAttribute('href')!), a.getAttribute('href')!).not.toBeNull();
@@ -61,7 +62,7 @@ describe('<EegPage>', () => {
       else expect(a).not.toHaveAttribute('target');
     }
     expect(within(list).getByRole('link', { name: /^Roy Carmelli on Portfolio/ })).toHaveAttribute('href', '/');
-    expect(screen.getByText('Everything else we built and decided together.')).toBeInTheDocument();
+    expect(screen.getByText(/the rest we built and decided together\.$/)).toBeInTheDocument();
   });
 
   it('lets the visitor focus the hero and clench in the muscle demo, by pointer or key', () => {
@@ -76,15 +77,23 @@ describe('<EegPage>', () => {
     const clench = screen.getByRole('button', { name: 'Hold to clench your jaw' });
     expect(screen.getByText('Clean signal · rope live')).toBeInTheDocument();
     fireEvent.keyDown(clench, { key: ' ' });
-    expect(screen.getByText('Rope frozen · timer paused')).toBeInTheDocument();
+    expect(screen.getByText('Muscle noise · rope frozen')).toBeInTheDocument();
     fireEvent.keyUp(clench, { key: ' ' });
     expect(screen.getByText('Clean signal · rope live')).toBeInTheDocument();
   });
 
-  it('shows real numbers to readers before any count-up runs', () => {
+  it('names the hardware, the score, the calibration and the stack up front', () => {
     page();
-    const stats = screen.getByRole('region', { name: 'By the numbers' });
-    for (const value of ['4', '2', '10', '90']) expect(within(stats).getAllByText(value).length).toBeGreaterThan(0);
+    const specs = screen.getByRole('region', { name: 'Specs' });
+    for (const text of [/OpenBCI Ganglion/, /four times a second/, /90-second rest/, /10 levels/]) expect(within(specs).getByText(text)).toBeInTheDocument();
+    expect(within(specs).getByText(/Python, NumPy, SciPy and PyQt6/)).toBeInTheDocument();
+  });
+
+  it('labels the hero score in words, never a bare number', () => {
+    page();
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section')!;
+    expect(within(hero).getByText('Focus score')).toBeInTheDocument();
+    expect(within(hero).getByText('Drifting')).toBeInTheDocument();
   });
 
   it('plays the demo with captions, and its chapter buttons seek into it', () => {
@@ -93,7 +102,7 @@ describe('<EegPage>', () => {
     const video = container.querySelector('video')!;
     expect(video.querySelector('source')).toHaveAttribute('src', EEG_VIDEO.src);
     expect(video.querySelector('track[kind="captions"]')).toHaveAttribute('src', EEG_VIDEO.captions);
-    const chapters = within(screen.getByRole('navigation', { name: 'Video chapters' })).getAllByRole('button');
+    const chapters = within(screen.getByRole('group', { name: 'Video chapters' })).getAllByRole('button');
     expect(chapters).toHaveLength(EEG_VIDEO.chapters.length);
     expect(chapters[0]).toHaveAttribute('aria-current', 'true');
 
@@ -114,7 +123,7 @@ describe('<EegPage>', () => {
   it('points at the real fix once the visitor has frozen the rope by mashing', () => {
     vi.useFakeTimers();
     page();
-    expect(screen.queryByText(/muscle gate/)).toBeNull();
+    expect(screen.queryByText(/That was the muscle guard/)).toBeNull();
     const button = screen.getByRole('button', { name: 'Start' });
     fireEvent.pointerDown(button, { pointerType: 'touch' });
     for (let i = 0; i < TUG.mashPresses; i++) {
@@ -122,7 +131,7 @@ describe('<EegPage>', () => {
       fireEvent.pointerUp(button, { pointerType: 'touch' });
       act(() => vi.advanceTimersByTime(TUG.stepMs));
     }
-    expect(screen.getByText('That freeze is the muscle gate: tapping fast reads as a tense face.')).toBeInTheDocument();
+    expect(screen.getByText(/^That was the muscle guard/)).toBeInTheDocument();
   });
 });
 
@@ -184,8 +193,36 @@ describe('<TugOfWar>', () => {
     for (let i = 0; i < 10; i++) fireEvent.keyDown(button, { key: ' ', repeat: true });
     act(() => vi.advanceTimersByTime(TUG.stepMs));
     expect(screen.getByRole('status')).not.toHaveTextContent('Relax your face');
+    // Two presses (the one that started the round counts): the ten repeats added nothing.
     const tension = screen.getByRole('meter', { name: 'Face tension' });
-    expect(tension).toHaveAttribute('aria-valuenow', '20');
+    expect(tension).toHaveAttribute('aria-valuenow', '40');
+  });
+
+  it('counts the finger that starts the round as holding, and shows no robot pull before it', () => {
+    vi.useFakeTimers();
+    render(<TugOfWar />);
+    expect(screen.getByRole('meter', { name: 'Robot' })).toHaveAttribute('aria-valuenow', '0');
+    const button = screen.getByRole('button', { name: 'Start' });
+    fireEvent.pointerDown(button, { pointerType: 'touch' });
+    act(() => vi.advanceTimersByTime(1000));
+    expect(Number(screen.getByRole('meter', { name: 'Your focus' }).getAttribute('aria-valuenow'))).toBeGreaterThan(0);
+  });
+
+  it('keeps the result on screen when the finger is still down as the round ends', () => {
+    vi.useFakeTimers();
+    render(<TugOfWar />);
+    const button = screen.getByRole('button', { name: 'Start' });
+    fireEvent.keyDown(button, { key: 'Enter' });
+    act(() => vi.advanceTimersByTime(TUG.roundMs));
+    expect(screen.getByRole('status')).toHaveTextContent('You win!');
+    fireEvent.keyUp(button, { key: 'Enter' });
+    // An instant re-press is the same pull, not a request for a new round.
+    fireEvent.keyDown(button, { key: 'Enter' });
+    expect(screen.getByRole('status')).toHaveTextContent('You win!');
+    fireEvent.keyUp(button, { key: 'Enter' });
+    act(() => vi.advanceTimersByTime(800));
+    fireEvent.keyDown(button, { key: 'Enter' });
+    expect(button).toHaveTextContent('Hold to focus');
   });
 
   it('freezes on mashing: banner, full face-tension meter, timer stopped', () => {

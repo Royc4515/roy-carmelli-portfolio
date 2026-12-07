@@ -227,6 +227,9 @@ describe('/eeg page (dist/eeg.html)', () => {
     expect(meta(doc, 'meta[property="og:image"]')).toBe(EEG_HEAD.image.url);
     expect(meta(doc, 'meta[name="twitter:title"]')).toBe(EEG_HEAD.title);
     expect(doc.querySelector('meta[property^="profile:"]')).toBeNull();
+    // The dark page must not flash the home page's blue browser bar while it loads.
+    expect(meta(doc, 'meta[name="theme-color"]')).toBe(EEG_HEAD.themeColor);
+    expect(EEG_HEAD.themeColor).toMatch(/^#[0-9a-f]{6}$/);
     // The rest of the template (boot card, theme script, icons) is kept.
     expect(doc.getElementById('boot')).not.toBeNull();
     expect(EEG_HEAD.description.length).toBeLessThanOrEqual(170);

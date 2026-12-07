@@ -1,6 +1,6 @@
 import { bio } from '../data/bio';
 import { projects } from '../data/projects';
-import { EEG_PAGE, EEG_PATH, EEG_VIDEO, TEAM } from '../eeg/content';
+import { EEG_PAGE, EEG_PATH, EEG_THEME_COLOR, EEG_VIDEO, TEAM } from '../eeg/content';
 import type { Project } from '../types/index';
 import { IDS, personNode, projectNode } from './structuredData';
 import { siteUrl, SITE_URL } from './site';
@@ -23,6 +23,8 @@ export interface PageHead {
   /** Absolute canonical URL. */
   url: string;
   image: { url: string; width: number; height: number; type: string; alt: string };
+  /** The browser bar colour before the app runs; the template's is the home page's sky. */
+  themeColor?: string;
 }
 
 export const EEG_HEAD: PageHead = {
@@ -30,6 +32,7 @@ export const EEG_HEAD: PageHead = {
   description: EEG_PAGE.description,
   url: siteUrl(EEG_PATH),
   image: { url: siteUrl(EEG_PAGE.image.path), width: EEG_PAGE.image.width, height: EEG_PAGE.image.height, type: 'image/png', alt: EEG_PAGE.image.alt },
+  themeColor: EEG_THEME_COLOR,
 };
 
 const escapeAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -57,6 +60,7 @@ export function rewriteHead(html: string, head: PageHead): string {
   // A project page, not a profile: the profile:* tags belong to the home page only.
   out = setMeta(out, 'og:type', 'website');
   out = out.replace(/\s*<meta property="profile:[^"]+" content="[^"]*" \/>/g, '');
+  if (head.themeColor) out = setMeta(out, 'theme-color', head.themeColor);
   for (const [key, value] of [
     ['og:url', head.url],
     ['og:title', head.title],
