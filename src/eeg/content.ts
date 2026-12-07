@@ -27,7 +27,7 @@ export interface TeamMember {
 
 /** Credit order as agreed with the team. */
 export const TEAM: readonly TeamMember[] = [
-  { name: 'Peleg Abraham-Oz' },
+  { name: 'Peleg Abraham-Oz', linkedin: 'https://www.linkedin.com/in/peleg-abraham-oz' },
   { name: 'Yehonatan Erez' },
   { name: 'Roy Carmelli', linkedin: bio.linkedin },
 ];
