@@ -106,6 +106,7 @@ Goal: the real site, built in small steps, each one checked visually.
 - Stack: use what the owner can maintain. Absent a preference, a static-first setup is the safe default (Vite + React or Astro, or plain HTML/CSS for a small site), deployed on Vercel, Netlify or GitHub Pages. Prerender or statically render the content so crawlers, link previews and no-JS readers get the real page. For an owner who doesn't code, follow the level chosen from `references/non-coder.md` (often plain HTML + one content file, or a Git-based CMS) and write `HOW_TO_EDIT.md` in their language.
 - RTL sites: logical CSS properties from the first line (`margin-inline-start`, not `margin-left`), so mirroring is free; see `references/hebrew-rtl.md`.
 - Build in this order: tokens and fonts -> primitives (button, card, link, section header) -> first screen -> projects -> about/skills/CV -> contact/footer -> the signature element -> mobile pass. Each step: screenshot at phone and laptop size, compare with the chosen preview, then continue.
+- **Experience-led owners invert that order.** When the interaction is the work (creative developers, motion designers, 3D artists) or the owner asked for something wild, the experience is the page's structure, not a feature added to a standard one. Design the journey first (how the visitor moves through it, what each project turns into on screen, how sections hand over to each other), build it first, and fit the content into it. The track's section order lists what must be findable, not the layout. A standard hero-cards-about-contact skeleton with a canvas behind it reads as "wanted to be cool, stuck in a template": a blind test lost exactly this way. The rule that content works without the show still holds, through a fallback (reduced motion, no WebGL, a plain index of projects), not by making the show an add-on.
 - Mobile first in practice, not in theory: most portfolio visits come from a phone opened from a LinkedIn or WhatsApp link. Phones get a layout that reorganises, not a shrunk desktop.
 - Keep the signature element isolated (lazy-loaded, with a still fallback), so the content works and loads fast without it.
 
@@ -119,7 +120,7 @@ Read `references/motion-and-polish.md` and apply it. Highlights:
 - Every interactive thing has a hover, a press and a focus state. Buttons respond within 100 ms.
 - Entrances are short, small and once. Content is visible by default and only animated when JavaScript and IntersectionObserver are there; under `prefers-reduced-motion` it is simply there.
 - Animate `transform` and `opacity` only. No layout thrash, no scroll-jacking, no 3-second intro loader.
-- One "wow" moment is enough: the signature element. Everything else supports it quietly.
+- One "wow" moment is enough for most owners: the signature element. Everything else supports it quietly. The exception is the experience-led owner (see Phase 5): there the whole page is the demo, and each project can get its own interaction, held together by one visual system.
 
 When the owner says "make it more premium", go to the checklist in that file rather than adding effects.
 

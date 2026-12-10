@@ -33,6 +33,12 @@ Most people fit one track. Hybrids are common (a designer-engineer is track 1 wi
 - Hooks here are usually in the work itself: a signature colour, a process (sketch to final), a medium (film grain, paper texture, ink).
 - **No images yet?** "Minimal chrome" assumes the work is there to carry the page. Until it is, the frame carries it: the world of the medium (a children's illustrator's site should feel like a children's book: colour, round hand-made shapes, warmth), a few large labelled placeholders, never the hero's main element left blank. Swap back to quiet chrome when the real images arrive.
 
+### Experience-led creatives (creative developers, motion designers, 3D)
+- They sell interaction, so the site is the main piece of work. A visitor judges the scroll, the transitions and the moments between sections, not the project cards.
+- Each project becomes a scene or a chapter, ideally showing a taste of the project itself (a beat you can play for a music video, a product that assembles on scroll for a launch page), not a card that describes it.
+- Navigation can be unusual, but a visitor must still be able to find every project, the contact and a way out in one or two moves; give an index or menu that always works.
+- Wild is not careless: keep the fallback, the pause button and readable text, and hit the frame budget. Those are what make wild feel expensive instead of broken.
+
 ### 3. Freelancer / independent
 - Write from the client's side: "Websites for clinics that bring in bookings", not "I'm a passionate web developer".
 - The primary button is the same everywhere (Book a call / Get a quote) and stays reachable (sticky on phones).
