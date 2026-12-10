@@ -49,7 +49,7 @@ Score 1-5 with these anchors, each with evidence (screenshot name, selector or n
 A 4 or 5 needs a named reason it beats a reference. Don't give 3 by default; get more evidence instead.
 
 Dimensions:
-1. Concept and tone fit (for this visitor and goal)
+1. Concept and tone fit (for this visitor and goal). First test, before reading a word: from the first screen with the text blurred, could a stranger guess the owner's profession? An architect's page should feel like architecture, an illustrator's like a picture book. If not, score 2 at most, however clean it is.
 2. Visual hierarchy (most important = most prominent, at every scroll position)
 3. Typography
 4. Colour (both themes designed, not inverted)
