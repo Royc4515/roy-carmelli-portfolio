@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: freelancer-hebrew-site
-expected_outcome: |
-  Three working Hebrew RTL directions for a freelance web developer selling to small local businesses: proper lang/dir, fonts that really contain Hebrew, no uppercase or letter-spacing tricks on Hebrew, client-focused copy with a clear contact action, and no invented clients or testimonials presented as real.
