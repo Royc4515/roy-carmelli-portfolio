@@ -6,7 +6,7 @@
 
 In rough order of impact:
 
-1. **Restraint.** Fewer type sizes, fewer colours, fewer boxes, more space. Most "cheap" feelings come from too many things competing.
+1. **Restraint, measured against the direction.** Fewer type sizes, fewer boxes, more space, and nothing on the page without a job. Most "cheap" feelings come from too many things competing. Restraint is not the same as minimal: a children's illustrator, a playful or a maximal direction is restrained when its many colours each have a role and repeat consistently, not when it is cut down to beige and one accent. A restrained page that no longer says what the owner does has failed.
 2. **Consistency.** The same radius, the same hover, the same timing everywhere. One-offs read as unfinished.
 3. **Responsive feedback.** Everything you can press reacts within 100 ms, visibly but not loudly.
 4. **Real imagery.** Sharp, well-cropped screenshots or art at the right resolution. One blurry image undoes a page.
@@ -84,7 +84,7 @@ Under `prefers-reduced-motion: reduce`: no reveals (just visible), no parallax, 
 Before adding anything, go through this list and fix what's missing:
 
 - [ ] Are there more than ~6 type styles on the first screen? Cut.
-- [ ] More than one accent colour competing? Cut to one.
+- [ ] Colours competing without a role? Give each one a job (actions, sections, a character) or cut it. A quiet direction gets one accent; a playful or maximal one keeps the palette of the owner's world. Never cut a direction's character to pass this list.
 - [ ] Spacing on a scale, sections with consistent vertical rhythm?
 - [ ] All buttons and cards have hover, press and focus states, using the same timing?
 - [ ] Images sharp, consistent aspect ratios, consistent treatment (radius, border, shadow)?

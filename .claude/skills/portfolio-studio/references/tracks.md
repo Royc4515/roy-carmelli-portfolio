@@ -31,6 +31,7 @@ Most people fit one track. Hybrids are common (a designer-engineer is track 1 wi
 - Text is short and quiet. The type and layout frame the work and get out of its way; the strongest designer portfolios often have almost no UI.
 - Protect the owner's rights: no right-click hacks (they break accessibility); add their name in the image metadata or a subtle caption instead, and ask before publishing photos of other people.
 - Hooks here are usually in the work itself: a signature colour, a process (sketch to final), a medium (film grain, paper texture, ink).
+- **No images yet?** "Minimal chrome" assumes the work is there to carry the page. Until it is, the frame carries it: the world of the medium (a children's illustrator's site should feel like a children's book: colour, round hand-made shapes, warmth), a few large labelled placeholders, never the hero's main element left blank. Swap back to quiet chrome when the real images arrive.
 
 ### 3. Freelancer / independent
 - Write from the client's side: "Websites for clinics that bring in bookings", not "I'm a passionate web developer".

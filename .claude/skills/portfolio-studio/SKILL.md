@@ -85,6 +85,7 @@ Read `references/content.md`. The core rules:
 - Check every number and claim against its source. If a claim can't be backed, cut it or soften it to what is true. Never invent metrics to make a card look better.
 - Write with the owner, not for them. Draft, then ask them to correct anything that doesn't sound like them. Their exact phrasing for their own role beats any polished rewrite.
 - 3-5 strong projects beat 12 average ones. Put the rest in a compact "more work" list.
+- **Missing work must not make the page empty.** When the owner hasn't sent images or screenshots yet (common for visual creatives), the page still has to show what they do and feel like their field. Carry it in the frame: the palette, shapes, textures and motifs of their medium (paper and ink for an illustrator, plan lines for an architect, grain for a film photographer). The first screen's centrepiece is never an empty box. Use a few large, designed placeholders (labelled with what goes there) rather than a grid of identical striped boxes. If you draw stand-in art, label it on the art itself as a stand-in and never ship it as the owner's work. A blind test showed the cost: an honest page built mostly of empty boxes lost to a page that evoked the owner's craft.
 
 ### Phase 4 - Design spec
 
