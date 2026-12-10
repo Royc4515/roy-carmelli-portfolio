@@ -38,6 +38,8 @@ Most people fit one track. Hybrids are common (a designer-engineer is track 1 wi
 - Each project becomes a scene or a chapter, ideally showing a taste of the project itself (a beat you can play for a music video, a product that assembles on scroll for a launch page), not a card that describes it.
 - Navigation can be unusual, but a visitor must still be able to find every project, the contact and a way out in one or two moves; give an index or menu that always works.
 - Wild is not careless: keep the fallback, the pause button and readable text, and hit the frame budget. Those are what make wild feel expensive instead of broken.
+- **Type leads.** On the sites these owners admire, huge display type is half the show: each project gets a headline set big enough to be part of the scene. Get readability from composition (calm the scene behind the type, a scrim or a darker band, weight and size), not by shrinking the text into boxed cards on top of the scene; small cards over a loud canvas read as a form, not a portfolio.
+- Give each project a crafted stand-in of the thing itself (a player, a product mock, a phone with the filter) rather than only a background effect; it reads as product design, not decoration.
 
 ### 3. Freelancer / independent
 - Write from the client's side: "Websites for clinics that bring in bookings", not "I'm a passionate web developer".
