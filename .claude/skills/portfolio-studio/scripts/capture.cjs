@@ -407,8 +407,21 @@ async function main() {
   } finally {
     await browser.close();
   }
+  // Merge into an earlier metrics.json in the same folder, so re-capturing one page after a fix
+  // doesn't erase the numbers of the pages that weren't re-captured.
   const file = path.join(opts.out, 'metrics.json');
-  fs.writeFileSync(file, JSON.stringify(report, null, 2));
+  let merged = report;
+  if (fs.existsSync(file)) {
+    try {
+      const prev = JSON.parse(fs.readFileSync(file, 'utf8'));
+      const pages = { ...(prev.pages || {}) };
+      for (const [target, entry] of Object.entries(report.pages)) {
+        pages[target] = { ...entry, viewports: { ...((pages[target] || {}).viewports || {}), ...entry.viewports } };
+      }
+      merged = { ...report, pages };
+    } catch { /* unreadable old file: replace it */ }
+  }
+  fs.writeFileSync(file, JSON.stringify(merged, null, 2));
 
   // A compact table so the numbers are readable without opening the JSON.
   for (const [target, entry] of Object.entries(report.pages)) {

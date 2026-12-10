@@ -29,7 +29,7 @@ Hebrew fonts that are free and well made (Google Fonts / Fontsource):
 Rules:
 - Pair a Hebrew face with a Latin face that matches its weight, x-height and mood (Plex Sans Hebrew + Plex Sans + Plex Mono; Frank Ruhl Libre + a Latin book serif; Heebo + Inter). Put both in the stack: `font-family: "Heebo", "Inter", system-ui, sans-serif;` so each script gets its intended face.
 - Subset by script with `unicode-range` (Fontsource does this): Hebrew pages load the Hebrew subset, Latin pages don't.
-- **Verify, don't assume:** in the capture, look at a Hebrew headline and check it is in the intended font. In DevTools, the Computed panel's "Rendered fonts" shows the real face. A quick in-page check: render the same Hebrew word in the target font and in `monospace` and compare widths; equal widths mean the font is missing the glyphs.
+- **Verify, don't assume:** in the capture, look at a Hebrew headline and check it is in the intended font. In DevTools, the Computed panel's "Rendered fonts" shows the real face. A quick in-page check: render the same Hebrew word in the target font and in `monospace` and compare widths; equal widths mean the font is missing the glyphs. `scripts/capture.cjs` does this for every font used by Hebrew or Arabic text and lists the failures. A system font that simply isn't installed on the capture machine (e.g. Arial on Linux) is listed too; that is not a bug on real devices, but a web font in the list is.
 - When choosing a direction from `style-archetypes.md`, swap its Latin font suggestions for Hebrew-capable ones before building the preview.
 
 ## 2. Direction
