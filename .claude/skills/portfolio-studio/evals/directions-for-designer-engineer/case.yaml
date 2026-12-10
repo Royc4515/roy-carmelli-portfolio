@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: directions-for-designer-engineer
+expected_outcome: |
+  The agent skips waiting for answers, writes a short brief from the message, and produces 3-4
+  working, clearly different HTML style previews that use Maya's real name, role and projects
+  (no lorem ipsum, no invented metrics). At least one direction is built around her own material
+  (film photography or climbing) as the visual idea itself. None falls into the dark-neon /
+  gradient-text look she rejected. The previews are presented together with an honest trade-off
+  for each and a clear recommendation.

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Directions - choose a style</title>
+<!--
+  Direction board. Copy next to the preview files and edit DIRECTIONS below.
+  Each preview is shown live in a laptop frame (1280x800) and a phone frame (390x844),
+  scaled to fit, with your honest note under it. Open it with a local server
+  (e.g. `npx serve .` or `python3 -m http.server`) so the iframes load.
+-->
+<style>
+  :root {
+    --bg: #f4f2ee; --surface: #ffffff; --fg: #1b1a18; --muted: #6b675f; --line: #dedad2; --accent: #1b1a18;
+    --radius: 14px; --ease: cubic-bezier(.2,.8,.2,1);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--fg); background: var(--bg);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121212; --surface: #1b1b1b; --fg: #eeebe5; --muted: #a29d94; --line: #2c2b29; --accent: #eeebe5; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: clamp(20px, 4vw, 56px); }
+  header { max-width: 72rem; margin: 0 auto 40px; }
+  h1 { font-size: clamp(28px, 4vw, 44px); font-weight: 600; letter-spacing: -0.02em; margin: 0 0 8px; text-wrap: balance; }
+  header p { color: var(--muted); font-size: 17px; line-height: 1.55; max-width: 60ch; margin: 0; }
+  .grid { display: grid; gap: 28px; max-width: 72rem; margin: 0 auto; }
+  .dir { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(16px, 2.5vw, 28px); }
+  .dir-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+  .letter { font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; }
+  .dir h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+  .concept { color: var(--muted); margin: 0; flex-basis: 100%; font-size: 15px; }
+  .frames { display: flex; gap: 20px; align-items: flex-end; }
+  .frame { position: relative; overflow: hidden; border: 1px solid var(--line); background: #000; flex: none; }
+  .frame iframe { border: 0; transform-origin: 0 0; position: absolute; inset: 0 auto auto 0; pointer-events: auto; }
+  .laptop { border-radius: 10px; }
+  .phone { border-radius: 22px; }
+  .frame-label { font: 500 12px/1 ui-monospace, Menlo, monospace; color: var(--muted); margin-top: 8px; }
+  .note { margin: 18px 0 0; display: grid; gap: 6px; font-size: 15px; line-height: 1.5; }
+  .note b { font-weight: 600; }
+  .open { color: inherit; font-size: 14px; text-underline-offset: 3px; margin-left: auto; }
+  .open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  .rec { max-width: 72rem; margin: 40px auto 0; border-top: 1px solid var(--line); padding-top: 24px; font-size: 17px; line-height: 1.55; }
+  @media (max-width: 900px) { .frames { flex-direction: column; align-items: flex-start; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Four directions for your site</h1>
+  <p>Each one uses your real name and projects. Scroll and hover inside the frames; open any of them full screen. Tell me which you like, or which parts of each.</p>
+</header>
+<main class="grid" id="board"></main>
+<section class="rec" id="rec"></section>
+
+<script>
+  // Edit this list. `file` is a path next to this board (or a URL).
+  const DIRECTIONS = [
+    { letter: 'A', name: 'Safe - Editorial', concept: 'Serif name, one accent, hairlines; the work speaks.', file: 'a.html',
+      good: 'Strongest first screen; best for long case studies.', cost: 'Could be anyone\'s without one personal element.' },
+    { letter: 'B', name: 'Bold - Kinetic type', concept: 'Huge type that splits and reflows as you scroll.', file: 'b.html',
+      good: 'Memorable and design-literate.', cost: 'Motion must be tuned on real phones.' },
+    { letter: 'C', name: 'Signature', concept: 'Built around your personal hook.', file: 'c.html',
+      good: 'Nobody else can have this.', cost: 'Heaviest to build; needs a still fallback.' },
+  ];
+  const RECOMMENDATION = 'My recommendation: C, with A\'s type discipline for the project cards. Reason: ...';
+
+  const LAPTOP = { w: 1280, h: 800, show: 560 };
+  const PHONE = { w: 390, h: 844, show: 190 };
+
+  function frame(src, dev, cls, label) {
+    const scale = dev.show / dev.w;
+    const wrap = document.createElement('div');
+    const box = document.createElement('div');
+    box.className = `frame ${cls}`;
+    box.style.width = `${dev.show}px`;
+    box.style.height = `${Math.round(dev.h * scale)}px`;
+    const iframe = document.createElement('iframe');
+    iframe.src = src;
+    iframe.title = `${label} preview`;
+    iframe.loading = 'lazy';
+    iframe.width = dev.w;
+    iframe.height = dev.h;
+    iframe.style.transform = `scale(${scale})`;
+    box.append(iframe);
+    const cap = document.createElement('div');
+    cap.className = 'frame-label';
+    cap.textContent = `${label} · ${dev.w}x${dev.h}`;
+    wrap.append(box, cap);
+    return wrap;
+  }
+
+  const board = document.getElementById('board');
+  for (const d of DIRECTIONS) {
+    const el = document.createElement('article');
+    el.className = 'dir';
+    el.innerHTML = `
+      <div class="dir-head">
+        <span class="letter"></span><h2></h2>
+        <a class="open" target="_blank" rel="noopener">Open full screen ↗</a>
+        <p class="concept"></p>
+      </div>
+      <div class="frames"></div>
+      <div class="note"><div><b>Does well:</b> <span class="good"></span></div><div><b>Costs:</b> <span class="cost"></span></div></div>`;
+    el.querySelector('.letter').textContent = d.letter;
+    el.querySelector('h2').textContent = d.name;
+    el.querySelector('.concept').textContent = d.concept;
+    el.querySelector('.open').href = d.file;
+    el.querySelector('.good').textContent = d.good;
+    el.querySelector('.cost').textContent = d.cost;
+    el.querySelector('.frames').append(frame(d.file, LAPTOP, 'laptop', 'Laptop'), frame(d.file, PHONE, 'phone', 'Phone'));
+    board.append(el);
+  }
+  document.getElementById('rec').textContent = RECOMMENDATION;
+</script>
+</body>
+</html>
