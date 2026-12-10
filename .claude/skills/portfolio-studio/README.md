@@ -4,6 +4,12 @@ A skill for AI coding agents that builds a premium personal portfolio site in th
 
 סקיל לסוכני קוד שבונה אתר פורטפוליו ברמה גבוהה, בסגנון האישי של מי שהאתר שלו - לפי שיטת העבודה שבה נבנה הפורטפוליו של רועי כרמלי.
 
+## Who it's for / למי זה מתאים
+
+Four tracks, picked at intake, each with its own first screen, way of showing work and review personas: **job seekers** (developers, data, product, students), **visual creatives** (photographers, illustrators, designers, architects), **freelancers and studios** looking for clients, and **researchers / grad applicants**. Hebrew, Arabic and bilingual RTL sites get their own guide (fonts that really have Hebrew letters, direction, mixed text), and owners who don't code get a site they can update themselves plus a `HOW_TO_EDIT.md` in their language.
+
+ארבעה מסלולים: מחפשי עבודה, יוצרים חזותיים, פרילנסרים ועסקים, חוקרים ומועמדים לתארים מתקדמים. יש מדריך נפרד לאתרים בעברית ו-RTL, ומסלול למי שלא מתכנת.
+
 ## How it works / איך זה עובד
 
 1. **Intake** - who visits, what they should do, your material, your taste, your personal hooks.

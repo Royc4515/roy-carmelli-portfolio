@@ -40,7 +40,9 @@ export const projects = [
 
 Why one file: edits become trivial for the owner, the SEO output (structured data, link previews, llms.txt) is generated from the same facts, and if the site has an AI chat about the owner, it reads the same file. Three places can't drift apart if there is only one.
 
-## Project card anatomy
+## Project card anatomy (track 1: job seekers)
+
+Other tracks show work differently: an image series with captions (visual creatives), a client case study (freelancers), a publication list (researchers). See `tracks.md` for those; the claim-checking and voice rules below apply to all of them.
 
 In this order of importance:
 
@@ -75,7 +77,7 @@ Write down claims that were checked and where, in the brief or a comment. It sav
 - Show the draft to the owner and ask: "Anything that doesn't sound like you?" Take their corrections literally.
 - Sensitive descriptions (military service, health, religion, politics, previous employers) are worded exactly as the owner approves. Write their chosen wording into the brief so no later edit "improves" it.
 
-## Hero copy formula
+## Hero copy formula (track 1; the other tracks' first screens are in `tracks.md`)
 
 ```
 [Availability line - small]     Open to student full-stack roles · from March
@@ -89,6 +91,4 @@ The availability line is the most underrated element on a job-seeker's site: it 
 
 ## Languages
 
-- If the site has a second language or script, set `lang` and `dir` on the element (`<span lang="he" dir="rtl">`), and check both directions render correctly (punctuation and numbers flip in RTL).
-- A full bilingual site needs a real switch and two copies of the content in the data file, not machine translation at runtime.
-- A native-script name in the title and structured data (`alternateName`) helps people find the owner by searching in their own language.
+For anything in Hebrew, Arabic or bilingual, follow `hebrew-rtl.md`. In short: fonts that really contain the script, `lang` and `dir` on the root, logical CSS properties, and every sentence that mixes in English, numbers or emails checked by eye. A native-script name in the title and structured data (`alternateName`) helps people find the owner by searching in their own language.

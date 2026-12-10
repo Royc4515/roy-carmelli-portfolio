@@ -6,8 +6,8 @@ This is the phase that decides whether the site will be remembered. Spend real e
 
 A single self-contained HTML file (inline CSS and JS, fonts from a CDN or system stack is fine at this stage), about one screen and a half:
 
-1. **The first screen** at laptop and phone size: name, role, a one-line pitch, availability if relevant, primary action (CV or contact), secondary action.
-2. **One real project card** with its hover/focus state and, if the direction uses it, how it opens.
+1. **The first screen** at laptop and phone size, shaped by the track (`tracks.md`): for a job seeker name, role, pitch, availability and CV; for a visual creative the work itself first; for a freelancer the client's problem, one proof and the booking button; for a researcher the research focus and links.
+2. **One real piece of work**, shown the way the track needs it (project card, image series, case study, publication entry), with its hover/focus state and, if the direction uses it, how it opens.
 3. **Buttons** with hover, press and focus states.
 4. **The defining motion moment**: the one thing that makes this direction feel like itself (a type reveal, a card tilt, a scene, a cursor reaction, a page transition).
 5. A plain **direction label** in a corner: letter, name, one-line concept. Mark it as review chrome so measurements skip it (`data-review-chrome`).

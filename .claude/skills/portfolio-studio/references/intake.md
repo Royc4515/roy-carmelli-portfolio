@@ -26,25 +26,31 @@ Ask these in one batch, grouped, so the owner can answer in a single message. Of
 13. Anything about your field, background or language that you'd enjoy seeing in the design?
 
 **Constraints**
-14. Language(s) of the site, and right-to-left or left-to-right.
-15. Where it will be hosted, and whether you'll edit it yourself later (and how comfortable you are with code).
-16. Deadline, and anything that must stay from an existing site.
+14. Language(s) of the site: Hebrew, English, both? (Hebrew and Arabic are right-to-left.)
+15. After it's live, who changes things on it, and how comfortable are you editing a file on GitHub? (Fine / I'd rather use forms / I'll never touch code.)
+16. Where it will be hosted, if you already know; any domain you own.
+17. Deadline, and anything that must stay from an existing site.
 
 ## Reading the answers
 
-- **Visitor decides density.** Recruiters skim: name, role, availability, CV and 3 projects must be on screen or one scroll away. Hiring engineers read: case studies, architecture, code links. Clients want outcomes and a contact button. Committees want research, publications, method.
+- **Questions 1-2 decide the track** (`tracks.md`): an employer judging an employee is track 1, someone judging visual work is track 2, a client deciding to pay is track 3, an academic audience is track 4. Ask for the track's material: screenshots and repos (1), the best 20-40 images in full resolution (2), past clients, results and testimonials (3), publication list or BibTeX (4).
+- **Visitor decides density.** Recruiters skim: name, role, availability, CV and 3 projects must be on screen or one scroll away. Hiring engineers read: case studies, architecture, code links. Art directors want the work large and fast. Clients want outcomes and a contact button. Committees want research, publications, method.
 - **"What did you do" is the most important answer.** It decides the role line on every card. If it's vague, ask again per project. Team work is described as team work.
 - **The three words become the direction sentence** in the spec. If two words conflict (e.g. "minimal" and "playful"), that's a design problem worth solving, not an error: it often produces the best result (a minimal page with one playful element).
 - **Loved sites:** ask what exactly they love. Often it's one detail (the cursor, the type, how a card opens), not the whole site.
 - **The hated site** tells you the boundary. Write it in the brief as a "not this".
 - **Hooks:** list every candidate. In phase 2 pick the one that can become something visual or interactive (a hobby with a strong visual language, a field with a natural image, a personal artwork, a place with a recognisable landscape or light, a game they love the feel of).
-- **Will they edit it themselves?** If they don't code, keep content in one obvious file (or a CMS-like JSON), keep the stack small, and write them a short "how to change a project card" note at handover.
+- **Language:** any Hebrew or Arabic means `hebrew-rtl.md` before fonts are chosen. For a job seeker in tech, ask whether an English, Hebrew or bilingual site serves their target employers; for local clients, Hebrew-first usually wins.
+- **Will they edit it themselves?** If not, `non-coder.md` decides the maintenance level before the stack.
 
 ## The brief
 
-Write the answers into `PORTFOLIO_BRIEF.md` with five lines at the top that every later decision checks against:
+Write the answers into `PORTFOLIO_BRIEF.md` with these lines at the top; every later decision checks against them:
 
 ```
+Track: <1-4, plus anything borrowed from another track>
+Language: <he / en / both; rtl or ltr>
+Maintained by: <owner via code / owner via file edits / owner via CMS / builder>
 Visitor: <who, how long, on what device>
 Action: <the one thing they should do>
 Feel: <three words, in the owner's words>

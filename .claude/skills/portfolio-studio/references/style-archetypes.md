@@ -2,7 +2,7 @@
 
 Twelve families that cover most strong portfolios. Real sites mix two (a base family plus an accent from another). Use this to name where the owner's taste sits, to make the phase-2 previews genuinely different, and to know each family's failure mode before you hit it.
 
-Fonts listed are free (Google Fonts or Fontsource) and are starting points, not rules. Self-host them.
+Fonts listed are free (Google Fonts or Fontsource) and are starting points, not rules. Self-host them. **They are Latin fonts:** for a Hebrew or Arabic site, swap them for the Hebrew-capable faces in `hebrew-rtl.md` (and note that families built on uppercase labels or italics need a different emphasis in Hebrew).
 
 ---
 

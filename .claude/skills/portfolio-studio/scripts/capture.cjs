@@ -186,6 +186,9 @@ function measure() {
 
   const styles = new Set();
   const families = new Set();
+  // Font stacks used by Hebrew/Arabic text, so we can check the fonts really contain those letters.
+  const RTL_CHARS = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+  const rtlStacks = new Map(); // stack -> { sample, weight }
   let words = 0;
   const lowContrast = [];
   let contrastUnknown = 0;
@@ -224,6 +227,10 @@ function measure() {
       }
     }
 
+    if (RTL_CHARS.test(text) && !rtlStacks.has(cs.fontFamily)) {
+      rtlStacks.set(cs.fontFamily, { sample: (text.match(/[\u0590-\u06FF\uFB1D-\uFEFF]+/) || [text])[0].slice(0, 12), weight: cs.fontWeight });
+    }
+
     if (!inFirstScreen(r)) continue;
     words += text.split(' ').filter(w => /[\p{L}\p{N}]/u.test(w)).length;
     const family = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
@@ -246,8 +253,31 @@ function measure() {
       size: `${Math.round(r.width)}x${Math.round(r.height)}`,
     }));
 
+  // A font without the glyphs falls back, letter by letter, to whatever system font has them.
+  // So draw the sample in the font and in a font name that cannot exist, with the same fallback:
+  // equal widths mean the font is not drawing these letters (or never loaded).
+  const fontsMissingRtlGlyphs = [];
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (ctx) {
+    const generic = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', '-apple-system']);
+    const width = (font, s) => { ctx.font = font; return ctx.measureText(s).width; };
+    for (const [stack, { sample, weight }] of rtlStacks) {
+      const first = stack.split(',')[0].trim();
+      if (generic.has(first.replace(/["']/g, '').toLowerCase())) continue;
+      const real = width(`${weight} 40px ${first}, sans-serif`, sample);
+      const none = width(`${weight} 40px "__no_such_font__", sans-serif`, sample);
+      if (Math.abs(real - none) < 0.01) fontsMissingRtlGlyphs.push({ font: first.replace(/["']/g, ''), sample, fallsBackTo: stack });
+    }
+  }
+
   const doc = document.documentElement;
   return {
+    language: {
+      htmlLang: doc.getAttribute('lang'),
+      htmlDir: doc.getAttribute('dir') || getComputedStyle(doc).direction,
+      hasRtlText: rtlStacks.size > 0,
+      fontsMissingRtlGlyphs,
+    },
     firstScreen: {
       words,
       typeStyles: styles.size,
@@ -392,6 +422,13 @@ async function main() {
         `${String(m.smallTargets.count).padStart(8)}  ${String(m.lowContrast.count).padStart(11)}  ${String(m.pageErrors.length).padStart(6)}`,
       );
     }
+  }
+  for (const [target, entry] of Object.entries(report.pages)) {
+    const m = Object.values(entry.viewports).find(v => !v.error);
+    if (!m || !m.language.hasRtlText) continue;
+    const l = m.language;
+    console.log(`\n${target}: lang=${l.htmlLang} dir=${l.htmlDir}` +
+      (l.fontsMissingRtlGlyphs.length ? `; fonts WITHOUT Hebrew/Arabic glyphs: ${l.fontsMissingRtlGlyphs.map(f => f.font).join(', ')}` : '; RTL fonts have their glyphs'));
   }
   console.log(`\nWrote ${file}`);
 }

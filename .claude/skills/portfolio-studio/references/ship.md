@@ -9,7 +9,7 @@
 - [ ] Images have meaningful `alt` (or `alt=""` if decorative); icon-only buttons have `aria-label`.
 - [ ] `prefers-reduced-motion` respected; no content left invisible.
 - [ ] Canvas/WebGL scenes are `aria-hidden` decoration, or have a text equivalent; they have a pause button.
-- [ ] `lang` on `<html>`; `lang` and `dir` on any other-language fragment.
+- [ ] `lang` on `<html>`; `lang` and `dir` on any other-language fragment. RTL sites: the checklist in `hebrew-rtl.md` passed.
 
 ## Performance
 - [ ] First load transfer within budget (a good portfolio fits under ~500KB before optional extras).
@@ -25,7 +25,8 @@
 - [ ] Canonical URL.
 - [ ] Open Graph and Twitter tags with a 1200x630 image cut from the real hero (new design = new image file name, since LinkedIn/WhatsApp cache by URL). Test with a link-preview checker.
 - [ ] Favicon set (32px, 180px apple-touch, `favicon.ico`) from the owner's photo, avatar or mark, at whole-pixel scales for pixel art.
-- [ ] Structured data (JSON-LD): `Person` (name, jobTitle, sameAs links, alumniOf), `WebSite`, and one node per main project. Generate it from the content file, don't hand-write it.
+- [ ] Structured data (JSON-LD), generated from the content file, never hand-written: `Person` (name, jobTitle, sameAs links, alumniOf) and `WebSite`, plus the track's nodes from `tracks.md` (projects, `ImageGallery`/`VisualArtwork`, `ProfessionalService` + `Review`, or `ScholarlyArticle`).
+- [ ] Bilingual: `hreflang` alternates on every language version, `og:locale` and `og:locale:alternate`.
 - [ ] `robots.txt` and `sitemap.xml`. Optional: `llms.txt` summarising the owner for AI search.
 - [ ] Each project with its own page gets its own title, description, OG image and sitemap entry.
 
@@ -49,6 +50,8 @@
 - [ ] Final capture of the live URL on phone and laptop, sent to the owner.
 
 ## Handover note for the owner
+(For an owner who doesn't code: `HOW_TO_EDIT.md` in their language, as described in `non-coder.md`.)
+
 - The live link.
 - "To change a project or your bio, edit `<content file>` and push."
 - How to replace the CV file.

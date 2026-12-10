@@ -10,7 +10,7 @@ Models reviewing designs have three known weaknesses: from screenshots alone the
 
 ## 1. Brief (5 lines, before looking)
 
-Copy the five lines from `PORTFOLIO_BRIEF.md`: visitor, action, feel, impression, not this. Judge against them, not against your own taste.
+Copy the top lines from `PORTFOLIO_BRIEF.md`: track, language, visitor, action, feel, impression, not this. Judge against them, not against your own taste.
 
 ## 2. Frozen first impression
 
@@ -71,7 +71,7 @@ Take 2-3 references from the mood board. For dimensions 1-9 and 15, compare pair
 
 ## 6. Personas
 
-Walk the page as each, performing the actions:
+Use the personas of the owner's track from `tracks.md`, plus the accessibility and slow-connection ones below. For RTL pages, also run the checklist at the end of `hebrew-rtl.md`. The track-1 set, as an example of how concrete each walk should be:
 - **Recruiter, laptop, 30 seconds:** can they say name, role, availability and find the CV and contact?
 - **Recruiter on a phone, from a LinkedIn link:** first screen, scroll to projects, open the CV, tap email.
 - **Hiring engineer, 5 minutes:** open the best project, find role and stack, follow the repo link.

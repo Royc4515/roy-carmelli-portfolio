@@ -22,6 +22,12 @@ Sites of well-designed products (developer tools, design tools, hardware, editor
 **The owner's own domain**
 If the portfolio is for a specific field (neuroscience, architecture, game dev, music), look at the best sites in that field too. A page that speaks the visual language of the field the owner wants to enter reads as fluent.
 
+**By track** (see `tracks.md`)
+- Visual creatives: Behance, Cargo sites, photographers' and illustrators' own sites, Siteinspire's "portfolio" tag, the sites of studios they admire. Judge how fast the work appears and how images are sequenced.
+- Freelancers and studios: small agency and studio sites, landing-page galleries (Land-book, Lapa Ninja), and the best local businesses in the client's sector. Judge how quickly a client understands the offer and finds the button.
+- Researchers: the personal sites of well-known researchers and labs in the field, plus editorial sites (they share the long-reading needs).
+- Hebrew or Arabic sites: look at the best local sites too (Israeli design studios, cultural institutions, publications, and Hebrew type foundries' specimen sites), because English references don't show how RTL type and layout should feel.
+
 ## What to do with each reference
 
 1. Capture it at laptop (1440x900) and phone (390x844) size. With a browser: `node scripts/capture.cjs <url> --out refs/<name>`. Without one: ask the owner for links and screenshots.
