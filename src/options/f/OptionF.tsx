@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import '@fontsource-variable/bricolage-grotesque/wdth.css';
 import { OptionShell } from '../shared/OptionShell';
 import {
@@ -27,6 +27,8 @@ import {
 import { useCopyEmail, useModalDialog, usePrefersReducedMotion } from '../shared/hooks';
 import { ArrowRight, ArrowUpRight, ArrowDown, Chat, Check, Close, Copy, Download, Github, Globe, Linkedin, Mail, Play } from '../shared/icons';
 import Arcade from '../d/Arcade';
+import ArcadeUnavailable from './arcade/ArcadeUnavailable';
+import type { ArcadeHubProps, ArcadeView } from './arcade/types';
 import { CHAT_ENABLED } from '../../components/Chat/ChatLauncher';
 import { AskRoy, Portrait } from './AskRoy';
 import { frameSection } from './frame';
@@ -39,6 +41,14 @@ import { AmbienceLine } from './AmbienceLine';
 import './f.css';
 
 type SceneState = 'loading' | 'on' | 'off';
+/** The first project's panel: where "Work" in the menus and the arcade's "See the work" lead. */
+const FIRST_PROJECT_ID = `project-${mainProjects[0].id}`;
+/** `runner` is the pixel dialog with Roy Runner; the other two open views are the glass arcade's. */
+type ArcadeState = 'closed' | ArcadeView | 'runner';
+
+// don't touch / the catch: a chunk that fails to load (offline, a deploy mid-visit) must not
+// leave the Play button dead; the stand-in opens Roy Runner, which is in the page's own bundle.
+const ArcadeHub = lazy<ComponentType<ArcadeHubProps>>(() => import('./arcade/ArcadeHub').catch(() => ({ default: ArcadeUnavailable })));
 
 /**
  * The canvas behind the page. The engine (and its shaders) loads in an effect, so nothing
@@ -335,12 +345,39 @@ export default function OptionF({ live = false }: { live?: boolean }) {
   const [scene, setScene] = useState<SceneState>('loading');
   const [paused, setPaused] = useState(false);
   const [open, setOpen] = useState<Project | null>(null);
-  const [playing, setPlaying] = useState(false);
+  // One door, two rooms: the glass arcade (its menu and Stack) and the pixel dialog that holds Roy Runner.
+  const [arcade, setArcade] = useState<ArcadeState>('closed');
   const [copyState, copyEmail] = useCopyEmail();
   const world = useRef<VoxelWorld | null>(null);
+  // Once opened it stays mounted, so its <dialog> can close properly and reopen at once.
+  const arcadeUsed = useRef(false);
+  if (arcade !== 'closed') arcadeUsed.current = true;
   const reduced = usePrefersReducedMotion();
   const closeDialog = useCallback(() => setOpen(null), []);
-  const quit = useCallback(() => setPlaying(false), []);
+  const arcadeOpener = useRef<HTMLElement | null>(null);
+  const play = useCallback(() => {
+    arcadeOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setArcade('menu');
+  }, []);
+  // A dialog hands focus back to whatever had it when it opened. After a round of Roy Runner the
+  // arcade reopens from nothing, so closing it then dropped the keyboard at the top of the page.
+  useEffect(() => {
+    const opener = arcadeOpener.current;
+    if (arcade === 'closed' && opener?.isConnected && document.activeElement === document.body) opener.focus({ preventScroll: true });
+  }, [arcade]);
+  const showArcade = useCallback((view: ArcadeView) => setArcade(view), []);
+  const playRunner = useCallback(() => setArcade('runner'), []);
+  // don't touch / the functional updates: a <dialog> fires `close` when it is closed from code
+  // too. Handing over to Roy Runner closes the arcade, and that event must not close the lot;
+  // likewise a late `close` from the runner must not reopen the menu over something else.
+  const closeArcade = useCallback(() => setArcade(a => (a === 'runner' ? a : 'closed')), []);
+  const quitRunner = useCallback(() => setArcade(a => (a === 'runner' ? 'menu' : a)), []);
+  const seeWork = useCallback(() => {
+    setArcade('closed');
+    // After the dialog has closed: it hands focus back to the button that opened it, which would
+    // otherwise interrupt the scroll.
+    window.setTimeout(() => frameSection(FIRST_PROJECT_ID, !window.matchMedia('(prefers-reduced-motion: reduce)').matches), 60);
+  }, []);
   const [asking, setAsking] = useState(false);
   const stopAsking = useCallback(() => setAsking(false), []);
   // When Pixel Roy answers in the chat, the scene's Roy jumps: one character, two places.
@@ -379,7 +416,7 @@ export default function OptionF({ live = false }: { live?: boolean }) {
   return (
     <OptionShell optionKey="f" review={!live}>
       <div className="of-root" data-scene={scene}>
-        <Scene ambience={info.ambience} paused={paused} onState={setScene} worldRef={world} />
+        <Scene ambience={info.ambience} paused={paused || arcade !== 'closed'} onState={setScene} worldRef={world} />
 
         <header className="of-nav">
           <div className="of-nav__bar" data-solid="">
@@ -388,7 +425,7 @@ export default function OptionF({ live = false }: { live?: boolean }) {
             </a>
             <nav aria-label="Page">
               <ul className="of-nav__links">
-                <li><a href={`#project-${mainProjects[0].id}`}>Work</a></li>
+                <li><a href={`#${FIRST_PROJECT_ID}`}>Work</a></li>
                 <li><a href="#about">About</a></li>
                 <li><a href="#skills">Skills</a></li>
                 <li><a href="#contact">Contact</a></li>
@@ -554,28 +591,41 @@ export default function OptionF({ live = false }: { live?: boolean }) {
                 <span className="of-chip__label">Ask {chatPersona.name}</span>
               </button>
             )}
-            <button type="button" className="of-chip of-chip--play" onClick={() => setPlaying(true)}>
+            <button type="button" className="of-chip of-chip--play" onClick={play}>
               <Play />
-              <span className="of-chip__label">Play Roy Runner</span>
+              <span className="of-chip__label">Play a game</span>
             </button>
           </div>
         </div>
       </div>
       <MobileBar
         sections={[
-          { id: `project-${mainProjects[0].id}`, label: 'Work' },
+          { id: FIRST_PROJECT_ID, label: 'Work' },
           { id: 'more', label: 'More things I built' },
           { id: 'about', label: 'About' },
           { id: 'skills', label: 'Skills' },
           { id: 'contact', label: 'Contact' },
         ]}
         onAsk={CHAT_ENABLED ? () => setAsking(true) : undefined}
-        onPlay={() => setPlaying(true)}
+        onPlay={play}
         pause={scene === 'on' && !reduced ? { paused, toggle: () => setPaused(p => !p) } : undefined}
         reducedMotion={reduced}
       />
       <ProjectDialog project={open} onClose={closeDialog} />
-      <Arcade open={playing} onClose={quit} />
+      {/* Mounted on first use: the arcade's code and styles are fetched when someone asks to play. */}
+      {arcadeUsed.current ? (
+        <Suspense fallback={null}>
+          <ArcadeHub
+            open={arcade === 'menu' || arcade === 'stack'}
+            view={arcade === 'stack' ? 'stack' : 'menu'}
+            onView={showArcade}
+            onClose={closeArcade}
+            onRunner={playRunner}
+            onSeeWork={seeWork}
+          />
+        </Suspense>
+      ) : null}
+      <Arcade open={arcade === 'runner'} onClose={quitRunner} />
       {CHAT_ENABLED && <AskRoy open={asking} onClose={stopAsking} onAnswer={royAnswers} />}
     </OptionShell>
   );

@@ -115,7 +115,7 @@ export function MobileBar({ sections, onAsk, onPlay, pause, reducedMotion }: Mob
         <div className="of-sheet__extra">
           <button type="button" className="of-btn" onClick={() => { setOpen(false); onPlay(); }}>
             <Play />
-            Play Roy Runner
+            Play a game
           </button>
           {pause && (
             <button type="button" className="of-btn" onClick={pause.toggle} aria-pressed={pause.paused}>

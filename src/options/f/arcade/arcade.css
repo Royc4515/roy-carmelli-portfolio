@@ -1,0 +1,664 @@
+/* The arcade (option F): a glass dialog with a short shelf of games, and Stack's stage inside
+   it. Loaded with the arcade's chunk, never with the page. Classes are `of-arcade`, `of-game`
+   and `of-stack`; colours come from option F's tokens, so the dialog follows the page's day
+   and night. The game's HUD is the exception, see below. */
+
+.of-arcade {
+  width: min(46rem, 100vw - 1.5rem);
+  max-width: none;
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--of-edge);
+  border-radius: 28px;
+  background: var(--of-panel-solid);
+  color: var(--of-ink);
+  box-shadow: var(--of-shadow);
+  overflow: hidden;
+}
+.of-arcade[data-view='stack'] {
+  width: min(68rem, 100vw - 1.5rem);
+}
+/* don't touch / only while open: an author `display` on a closed <dialog> would show it. */
+.of-arcade[open] {
+  display: flex;
+  flex-direction: column;
+}
+.of-arcade::backdrop {
+  background: oklch(15% 0.05 260 / 0.6);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.of-arcade::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--of-accent), transparent 70%);
+  z-index: 1;
+}
+
+.of-arcade__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.5rem;
+}
+.of-arcade[data-view='stack'] .of-arcade__head {
+  padding-left: 0.75rem;
+}
+.of-arcade__title {
+  font-family: var(--of-display);
+  font-size: 1.5rem;
+  font-weight: 760;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+.of-arcade__sub {
+  color: var(--of-soft);
+  font-size: 0.9375rem;
+}
+.of-arcade__close {
+  margin-left: auto;
+  flex: none;
+}
+.of-arcade__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.875rem 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--of-rule);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.of-arcade__body {
+  padding: 0.25rem 1.5rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ── The shelf ────────────────────────────────────────────────────────────── */
+.of-arcade__games {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.of-game {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--of-rule);
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--of-ink) 4%, var(--of-panel-solid));
+  text-align: left;
+  overflow: hidden;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.of-game:focus-visible {
+  border-radius: 22px;
+}
+.of-game__shot {
+  position: relative;
+  display: block;
+  aspect-ratio: 464 / 260;
+  background: var(--of-rule);
+  overflow: hidden;
+}
+.of-game__shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.of-game__tag {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: oklch(18% 0.04 265 / 0.78);
+  color: oklch(98% 0.01 95);
+  font-family: var(--of-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.of-game__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 1.125rem 1.125rem;
+}
+.of-game__name {
+  font-family: var(--of-display);
+  font-size: 1.375rem;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.of-game__line {
+  line-height: 1.45;
+}
+.of-game__meta {
+  color: var(--of-soft);
+  font-family: var(--of-mono);
+  font-size: 0.8125rem;
+}
+.of-game__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.875rem;
+}
+.of-game__play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0 1.125rem 0 0.95rem;
+  border-radius: 14px;
+  background: var(--of-accent);
+  color: var(--of-accent-ink);
+  font-weight: 650;
+}
+.of-game__best {
+  color: var(--of-soft);
+  font-family: var(--of-mono);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .of-game:hover {
+    transform: translateY(-3px);
+    border-color: var(--of-accent);
+    box-shadow: 0 16px 30px -18px var(--of-glow);
+  }
+  .of-game:hover .of-game__shot img {
+    transform: scale(1.04);
+  }
+  .of-arcade__back:hover {
+    border-color: var(--of-accent);
+  }
+}
+.of-game:active {
+  transform: scale(0.985);
+}
+
+/* ── Stack: the stage ─────────────────────────────────────────────────────── */
+.of-stack {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  /* Head (about 4.25rem) and the dialog's margins: a short window squeezes the stage, never the page. */
+  max-height: calc(100dvh - 6rem);
+  min-height: 0;
+  overflow: hidden;
+  /* What shows before the first frame; view.ts then paints the hour's own sky here. */
+  background: linear-gradient(rgb(64 130 212), rgb(190 224 244));
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  /* don't touch / a tap drops a block; without this a quick double tap zooms the page on phones. */
+  touch-action: none;
+  cursor: pointer;
+}
+.of-stack:focus,
+.of-stack:focus-visible {
+  outline: none;
+}
+.of-stack[data-phase='over'],
+.of-stack--still {
+  cursor: default;
+}
+.of-stack__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* The HUD sits on the game's own sky, which runs from noon to night whatever the page's theme
+   is, so it carries its own dark glass and light ink instead of the page's tokens. */
+.of-stack__hud {
+  position: absolute;
+  inset: 0.75rem 0.75rem auto 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  pointer-events: none;
+  color: oklch(98% 0.01 95);
+}
+.of-stack__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+  padding: 0 0.875rem;
+  border: 1px solid oklch(100% 0 0 / 0.16);
+  border-radius: 999px;
+  background: oklch(18% 0.04 265 / 0.66);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  font-size: 0.9375rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.of-stack__pill b {
+  font-family: var(--of-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.of-stack__pill-label {
+  font-weight: 600;
+}
+.of-stack__pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.of-stack__pips i {
+  width: 5px;
+  height: 12px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--tint) 30%, transparent);
+  transition: background-color 0.25s ease, transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.of-stack__pips i[data-on] {
+  background: var(--tint);
+  transform: scaleY(1.25);
+}
+.of-stack__pips i[data-first] {
+  margin-left: 4px;
+}
+.of-stack__lives {
+  display: inline-flex;
+  gap: 4px;
+}
+.of-stack__lives i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: oklch(100% 0 0 / 0.22);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.of-stack__lives i[data-on] {
+  background: oklch(72% 0.19 28);
+}
+.of-stack__score {
+  font-family: var(--of-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.of-stack__height {
+  font-family: var(--of-mono);
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+.of-stack__sound {
+  pointer-events: auto;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -0.75rem 0 -0.375rem;
+  border-radius: 999px;
+  font-size: 1.125rem;
+  color: inherit;
+}
+.of-stack__sound:focus-visible {
+  outline-color: oklch(98% 0.01 95);
+  outline-offset: -4px;
+  border-radius: 999px;
+}
+.of-stack__hint {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: 0.45rem 0.875rem;
+  border-radius: 999px;
+  background: oklch(18% 0.04 265 / 0.66);
+  color: oklch(98% 0.01 95);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.of-stack__hint {
+  bottom: 1rem;
+}
+/* Behind the start card the game plays itself: its score is nobody's, so the HUD stays out. */
+.of-stack[data-phase='demo'] .of-stack__hud {
+  visibility: hidden;
+}
+
+/* ── Stack: the cards (start, result, no WebGL) ───────────────────────────── */
+.of-stack__card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem 1.375rem 1.375rem;
+  border: 1px solid var(--of-edge);
+  border-radius: 22px;
+  background: var(--of-panel);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  color: var(--of-ink);
+  box-shadow: var(--of-shadow);
+  cursor: default;
+  /* The stage swallows touches; a long result card must still scroll under a finger. */
+  touch-action: pan-y;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.of-stack__card--intro {
+  left: 1.25rem;
+  bottom: 1.25rem;
+  width: min(22.5rem, 100% - 2.5rem);
+}
+.of-stack__card--over {
+  top: 4.5rem;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  width: min(26rem, 100% - 2.5rem);
+}
+.of-stack__card--center {
+  position: relative;
+  width: min(28rem, 100% - 2rem);
+  margin: auto;
+}
+.of-stack--still {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  touch-action: auto;
+}
+.of-stack__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  font-family: var(--of-display);
+  font-size: 1.75rem;
+  font-weight: 780;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.of-stack__badge {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--of-accent);
+  color: var(--of-accent-ink);
+  font-family: var(--of-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.of-stack__lead {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.of-stack__text {
+  color: var(--of-soft);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.of-stack__count {
+  margin-top: 0.375rem;
+  font-family: var(--of-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--of-soft);
+}
+.of-stack__keys {
+  color: var(--of-soft);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.of-stack__actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  margin-top: 0.5rem;
+}
+/* The list is the part that gives way: on a short stage it scrolls and the buttons stay put. */
+.of-stack__skills {
+  flex: 0 1 auto;
+  min-height: 3.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.of-stack__skills li {
+  padding: 0.1rem 0.55rem;
+  border: 1px dashed color-mix(in oklab, var(--tint) 55%, var(--of-rule));
+  border-radius: 999px;
+  color: var(--of-soft);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.of-stack__skills li[data-on] {
+  border: 1px solid transparent;
+  background: color-mix(in oklab, var(--tint) 30%, var(--of-panel-solid));
+  color: var(--of-ink);
+  font-weight: 600;
+}
+.of-stack__legend {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  color: var(--of-soft);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+.of-stack__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+.of-stack__legend span::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--tint);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .of-stack__card {
+    animation: of-stack-card 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .of-stack__card--over {
+    animation-delay: 0.25s;
+  }
+  @keyframes of-stack-card {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+}
+
+/* Room for the result beside the tower: the picture slides left, the card takes the right. */
+.of-stack__canvas {
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (min-width: 60rem), (max-height: 31.25rem) and (min-width: 30rem) {
+  .of-stack[data-phase='over'] .of-stack__canvas {
+    transform: translateX(-21%);
+  }
+}
+
+/* ── Phones: the arcade takes the whole screen ────────────────────────────── */
+@media (max-width: 47.99rem), (max-height: 31.25rem) {
+  .of-arcade,
+  .of-arcade[data-view='stack'] {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .of-arcade__head {
+    padding: calc(0.375rem + env(safe-area-inset-top)) 0.5rem 0.375rem 1rem;
+  }
+  .of-arcade[data-view='stack'] .of-arcade__head {
+    padding-left: 0.5rem;
+  }
+  .of-arcade__title {
+    font-size: 1.25rem;
+  }
+  .of-arcade__body {
+    flex: 1;
+    padding: 0.25rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  }
+  .of-stack {
+    aspect-ratio: auto;
+    max-height: none;
+  }
+  .of-stack__hud {
+    inset: 0.5rem 0.5rem auto 0.5rem;
+  }
+  .of-stack__pill {
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+  }
+  .of-stack__pill-label,
+  .of-stack__height {
+    display: none;
+  }
+  .of-stack__pips {
+    gap: 1px;
+  }
+  .of-stack__pips i {
+    width: 3px;
+  }
+  .of-stack__pips i[data-first] {
+    margin-left: 3px;
+  }
+  .of-stack__hint {
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+  .of-stack__card {
+    padding: 1rem 1.125rem 1.125rem;
+  }
+  .of-stack__card--intro,
+  .of-stack__card--over {
+    inset: auto 0.625rem calc(0.625rem + env(safe-area-inset-bottom)) 0.625rem;
+    width: auto;
+  }
+  .of-stack__card--over {
+    max-height: calc(100% - 4.5rem);
+  }
+  .of-stack__title {
+    font-size: 1.5rem;
+  }
+}
+@media (max-width: 47.99rem) {
+  .of-arcade__sub {
+    display: none;
+  }
+  .of-arcade__games {
+    grid-template-columns: 1fr;
+  }
+  .of-game__shot {
+    aspect-ratio: 2 / 1;
+  }
+  /* The result is a bottom sheet, and the picture moves up so Roy and the tower's top show above it. */
+  .of-stack__card--over {
+    inset: auto 0 0 0;
+    max-height: 68%;
+    padding-bottom: calc(1.125rem + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+  }
+  .of-stack[data-phase='over'] .of-stack__canvas {
+    transform: translateY(-38%);
+  }
+  .of-stack__card--over .of-stack__actions .of-btn {
+    flex: 1 1 100%;
+  }
+  .of-stack__card--over .of-stack__actions .of-btn--primary ~ .of-btn {
+    flex: 1 1 0;
+    padding: 0 0.5rem;
+  }
+}
+/* A phone on its side: two games side by side, and the cards keep to one half. */
+@media (max-height: 31.25rem) and (min-width: 30rem) {
+  .of-game {
+    flex-direction: row;
+  }
+  .of-game__shot {
+    flex: 0 0 38%;
+    aspect-ratio: auto;
+  }
+  .of-game__line,
+  .of-game__meta {
+    font-size: 0.8125rem;
+  }
+  .of-stack__card--intro {
+    inset: auto auto 0.625rem 0.625rem;
+    width: min(20rem, 50%);
+  }
+  .of-stack__card--over {
+    inset: 3.75rem 0.625rem 0.625rem auto;
+    width: min(27rem, 56%);
+    max-height: none;
+    gap: 0.375rem;
+  }
+  /* A short stage: the buttons always fit on one row, and the chips take what height is left. */
+  .of-stack__card--over .of-stack__skills {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .of-stack__card--over .of-stack__actions {
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+  }
+  .of-stack__card--over .of-stack__actions .of-btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    font-size: 0.875rem;
+  }
+  .of-stack__card--over .of-stack__actions .of-btn svg,
+  .of-stack__lead,
+  .of-stack__count,
+  .of-stack__legend {
+    display: none;
+  }
+}

@@ -66,7 +66,7 @@ describe('MobileBar (option F on phones)', () => {
     for (const s of sections) expect(within(sheet).getByRole('link', { name: s.label, hidden: true })).toHaveAttribute('href', `#${s.id}`);
     fireEvent.click(within(sheet).getByRole('button', { name: /pause scene/i, hidden: true }));
     expect(toggle).toHaveBeenCalledTimes(1);
-    fireEvent.click(within(sheet).getByRole('button', { name: /play roy runner/i, hidden: true }));
+    fireEvent.click(within(sheet).getByRole('button', { name: /play a game/i, hidden: true }));
     expect(onPlay).toHaveBeenCalledTimes(1);
     expect(menu).toHaveAttribute('aria-expanded', 'false');
     window.matchMedia = before;
