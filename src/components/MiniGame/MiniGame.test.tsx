@@ -290,6 +290,22 @@ describe('MiniGame input routing (engine running)', () => {
     expect(audio.stopMusic).toHaveBeenCalledTimes(1);
   });
 
+  it('passes a climbing cue its pitch', () => {
+    render(<MiniGame />);
+    engineHooks.current.onCue?.('coin', 7);
+    expect(audio.play).toHaveBeenLastCalledWith('coin', 7);
+  });
+
+  it('tells the engine when a press is a held key repeating', () => {
+    render(<MiniGame />);
+    fireEvent.keyDown(window, { code: 'Space', repeat: true });
+    expect(engine.handleInput).toHaveBeenLastCalledWith(true);
+    fireEvent.keyDown(window, { code: 'Space' });
+    expect(engine.handleInput).toHaveBeenLastCalledWith(false);
+    fireEvent.keyDown(window, { code: 'ArrowDown', repeat: true });
+    expect(engine.handleSlide).toHaveBeenLastCalledWith(true);
+  });
+
   it('M toggles the sound, but not while typing in a field', async () => {
     const user = userEvent.setup();
     render(<MiniGame />);

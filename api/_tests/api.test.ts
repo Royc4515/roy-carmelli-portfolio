@@ -234,6 +234,47 @@ describe('Stack board (game: "stack")', () => {
   });
 });
 
+describe('Roy Runner DX board (game: "runnerdx")', () => {
+  const run = (cookie: string, body: unknown, d: ReturnType<typeof deps>) =>
+    handleRuns(req('/api/runs', { method: 'POST', body, cookie }), d);
+
+  it('is a new board: a DX score is saved apart from the first Roy Runner\'s scores', async () => {
+    const store = new MemoryStore();
+    store.scores.set('google:42', { name: 'Roy C.', best: 2028, at: 0 }); // a best from the first version
+    const d = deps(store);
+    const { cookie } = await signIn(d);
+    await run(cookie, { action: 'start', game: 'runnerdx' }, d);
+    store.now = 30;
+    const res = await run(cookie, { action: 'submit', game: 'runnerdx', score: 9500 }, d);
+    expect(await res.json()).toEqual({ best: 9500 });
+    expect(store.board('runnerdx').scores.get('google:42')).toMatchObject({ name: 'Roy C.', best: 9500 });
+    expect(store.scores.get('google:42')?.best).toBe(2028);
+
+    const dx = await (await handleLeaderboard(req('/api/leaderboard?game=runnerdx', { cookie }), d)).json();
+    expect(dx.rows).toEqual([{ rank: 1, name: 'Roy C.', score: 9500, isMe: true }]);
+    // The old best does not show as the DX best.
+    const session = await (await handleGetSession(req('/api/session?game=runnerdx', { cookie }), d)).json();
+    expect(session).toEqual({ player: { firstName: 'Roy' }, best: 9500 });
+  });
+
+  it('holds a score to what the run\'s length allows', async () => {
+    const store = new MemoryStore();
+    const d = deps(store);
+    const { cookie } = await signIn(d);
+    await run(cookie, { action: 'start', game: 'runnerdx' }, d);
+    store.now = 10; // 18,000 at most
+    const res = await run(cookie, { action: 'submit', game: 'runnerdx', score: 18_001 }, d);
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ error: 'implausible_score' });
+    expect(store.board('runnerdx').scores.size).toBe(0);
+
+    // What the first version's rule would have refused (8 points a second) is fine here.
+    await run(cookie, { action: 'start', game: 'runnerdx' }, d);
+    store.now = 20;
+    expect((await run(cookie, { action: 'submit', game: 'runnerdx', score: 12_000 }, d)).status).toBe(200);
+  });
+});
+
 describe('/api/leaderboard', () => {
   function seeded() {
     const store = new MemoryStore();

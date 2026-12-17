@@ -1,4 +1,4 @@
-import { CANVAS_CONFIG, OBSTACLE_CONFIG, SPRITE_PATHS, PLAYER_CONFIG } from './config';
+import { CANVAS_CONFIG, OBSTACLE_CONFIG, PLAYER_CONFIG } from './config';
 import type { AABB, ObstacleDef, ObstacleKind } from './types';
 import type { SpriteRenderer } from './SpriteRenderer';
 import { drawContactShadow } from './shadow';
@@ -10,12 +10,24 @@ export class Obstacle {
   readonly y: number;
   readonly def: ObstacleDef;
   readonly kind: ObstacleKind;
+  /**
+   * The least vertical clearance (px) between Roy's hitbox and this one while they overlapped
+   * side to side; a small one when he is past it is a close call. Negative when he went
+   * through it (he could not be hit at the time).
+   */
+  minGap = Number.POSITIVE_INFINITY;
+  /** Roy ran into it: it hurts once, however long he stays inside it. */
+  hit = false;
+  /** Roy is past it (counted once). */
+  passed = false;
+  /** A shield smashed it: it is gone from the course. */
+  broken = false;
 
-  constructor(kind: ObstacleKind, def: ObstacleDef) {
+  /** `x` is the left edge; by default just off the right edge of the canvas. */
+  constructor(kind: ObstacleKind, def: ObstacleDef, x: number = CANVAS_CONFIG.width + 20) {
     this.kind = kind;
     this.def = def;
-    // Spawn just off the right edge
-    this.x = CANVAS_CONFIG.width + 20;
+    this.x = x;
 
     if (kind === 'ground') {
       // Feet touch the visual ground line
@@ -32,6 +44,10 @@ export class Obstacle {
 
   isOffScreen(): boolean {
     return this.x + this.def.w < 0;
+  }
+
+  get centerX(): number {
+    return this.x + this.def.w / 2;
   }
 
   getHitbox(): AABB {
@@ -52,54 +68,5 @@ export class Obstacle {
       drawContactShadow(ctx, this.x + this.def.w / 2, this.def.w * 0.7);
     }
     renderer.draw(ctx, this.def.src, this.x, this.y, this.def.w, this.def.h);
-  }
-}
-
-// ─── Obstacle manager ─────────────────────────────────────────────────────────
-
-export class ObstacleManager {
-  private pool: Obstacle[] = [];
-  private spawnTimer: number;
-
-  constructor() {
-    this.spawnTimer = this.nextInterval();
-  }
-
-  reset(): void {
-    this.pool = [];
-    this.spawnTimer = this.nextInterval();
-  }
-
-  update(dt: number, scrollSpeed: number): void {
-    this.spawnTimer -= dt;
-    if (this.spawnTimer <= 0) {
-      this.spawn();
-      this.spawnTimer = this.nextInterval();
-    }
-    for (const obs of this.pool) obs.update(dt, scrollSpeed);
-    this.pool = this.pool.filter(o => !o.isOffScreen());
-  }
-
-  getAll(): readonly Obstacle[] {
-    return this.pool;
-  }
-
-  draw(ctx: CanvasRenderingContext2D, renderer: SpriteRenderer): void {
-    for (const obs of this.pool) obs.draw(ctx, renderer);
-  }
-
-  private spawn(): void {
-    // 30 % chance of an air obstacle
-    const kind: ObstacleKind = Math.random() < 0.3 ? 'air' : 'ground';
-    const pool = kind === 'air'
-      ? SPRITE_PATHS.obstacles.air
-      : SPRITE_PATHS.obstacles.ground;
-    const def = pool[Math.floor(Math.random() * pool.length)] as ObstacleDef;
-    this.pool.push(new Obstacle(kind, def));
-  }
-
-  private nextInterval(): number {
-    return OBSTACLE_CONFIG.spawnIntervalMin
-      + Math.random() * (OBSTACLE_CONFIG.spawnIntervalMax - OBSTACLE_CONFIG.spawnIntervalMin);
   }
 }

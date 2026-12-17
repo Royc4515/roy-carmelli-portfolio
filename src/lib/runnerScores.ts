@@ -2,8 +2,11 @@
 export const MAX_SCORE = 1_000_000;
 /** Rows the leaderboard shows (the server adds the player's own row when it is below them). */
 export const LEADERBOARD_SIZE = 10;
-/** Signed-out personal best on this device. */
-export const LOCAL_BEST_KEY = 'roy-runner-best';
+/**
+ * Signed-out personal best on this device. A new key since Roy Runner DX: its scores are a
+ * different scale, so a best from the first version (`roy-runner-best`) must not carry over.
+ */
+export const LOCAL_BEST_KEY = 'roy-runner-dx-best';
 
 /** A whole score in 0..MAX_SCORE, or `null` for anything that is not one (NaN, negative...). */
 export function normalizeScore(raw: unknown): number | null {
@@ -92,7 +95,7 @@ export class ScoreApiError extends Error {
 type Fetch = typeof fetch;
 
 /** The games with a board on the server; the names match `GAMES` in api/_lib/games.ts. */
-export type ScoreGame = 'runner' | 'stack';
+export type ScoreGame = 'runner' | 'runnerdx' | 'stack';
 
 /**
  * Client for one game's scoreboard API (the Vercel functions in /api). The session lives in
@@ -106,8 +109,8 @@ export class ScoreApi {
     private readonly game: ScoreGame = 'runner',
   ) {}
 
-  // Roy Runner sends no game at all (the server reads that as Roy Runner), so pages cached
-  // from before the other boards existed and this code make the same requests.
+  // 'runner' (the first Roy Runner's board) sends no game at all, as its pages always did: the
+  // server reads a missing name as that board.
   private get query(): string {
     return this.game === 'runner' ? '' : `game=${this.game}`;
   }

@@ -29,7 +29,7 @@ describe('ArcadeHub (option F)', () => {
     const { props } = hub('menu');
     fireEvent.click(screen.getByRole('button', { name: /^play stack\./i }));
     expect(props.onView).toHaveBeenCalledWith('stack');
-    fireEvent.click(screen.getByRole('button', { name: /^play roy runner\./i }));
+    fireEvent.click(screen.getByRole('button', { name: /^play roy runner dx\./i }));
     expect(props.onRunner).toHaveBeenCalledTimes(1);
     expect(props.onClose).not.toHaveBeenCalled();
   });

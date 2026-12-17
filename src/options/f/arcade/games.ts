@@ -27,11 +27,11 @@ export const ARCADE_GAMES: readonly ArcadeGame[] = [
   },
   {
     id: 'runner',
-    name: 'Roy Runner',
-    tag: 'Classic',
-    line: 'The pixel endless runner this site started with.',
-    meta: 'Jump and slide · endless',
-    image: '/assets/arcade/runner.jpg',
+    name: 'Roy Runner DX',
+    tag: 'Upgraded',
+    line: "The site's pixel runner, rebuilt: double jump, combos, three worlds.",
+    meta: 'Jump, dive, collect · endless',
+    image: '/assets/arcade/runner-dx.jpg',
     best: v => `${v} pts`,
   },
 ];

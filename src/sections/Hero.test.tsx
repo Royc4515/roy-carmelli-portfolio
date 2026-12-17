@@ -262,7 +262,7 @@ describe('Hero — desktop', () => {
     const game = screen.getByRole('region', { name: 'Roy Runner' });
     expect(game).toHaveTextContent('Esc');
     expect(game).toHaveTextContent(/Space\s*\/ click to jump/);
-    expect(game).toHaveTextContent(/Down arrow\s*to slide/);
+    expect(game).toHaveTextContent(/Down arrow\s*to slide or dive/);
     expect(game.querySelector('svg[data-icon="arrow-down"]')).not.toBeNull();
     expect(game.textContent).not.toMatch(/[\u2190-\u21ff]/u);
   });

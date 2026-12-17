@@ -144,4 +144,19 @@ describe('useRunnerScores', () => {
     act(() => result.current.refreshLeaderboard());
     await waitFor(() => expect(result.current.leaderboardError).toBe(true));
   });
+
+  it('uses Roy Runner DX\'s own board and its own best on this device', async () => {
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ player: null, best: 0, rows: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchFn);
+    // A best from the first version must not show as a DX best.
+    window.localStorage.setItem('roy-runner-best', '2028');
+    const { result } = renderHook(() => useRunnerScores());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.best).toBe(0);
+    expect(LOCAL_BEST_KEY).not.toBe('roy-runner-best');
+    const urls = fetchFn.mock.calls.map(call => String((call as unknown[])[0]));
+    expect(urls.length).toBeGreaterThan(0);
+    for (const url of urls) expect(url).toContain('game=runnerdx');
+    vi.unstubAllGlobals();
+  });
 });

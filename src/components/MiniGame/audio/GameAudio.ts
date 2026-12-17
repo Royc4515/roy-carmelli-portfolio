@@ -16,6 +16,8 @@ const TICK_MS = 25;
 const NOTE_LENGTH = 0.92;
 /** Envelope floor: exponential ramps cannot reach 0. */
 const SILENT = 0.0001;
+/** The furthest (semitones) a cue may be shifted from its written pitch. */
+const MAX_SHIFT = 24;
 
 type AudioContextCtor = new () => AudioContext;
 
@@ -68,10 +70,15 @@ export class GameAudio {
     this.muted = muted;
   }
 
-  /** Plays the effect for an engine cue. */
-  play(cue: GameCue): void {
+  /**
+   * Plays the effect for an engine cue, `semitones` above its written pitch (the coin climbs a
+   * scale along a chain). Anything that is not a sane number plays the sound as written.
+   */
+  play(cue: GameCue, semitones = 0): void {
     const graph = this.live();
-    if (graph) this.playSound(SFX[cue], graph.sfx, graph.ctx.currentTime);
+    if (!graph) return;
+    const shift = Number.isFinite(semitones) ? Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, semitones)) : 0;
+    this.playSound(SFX[cue], graph.sfx, graph.ctx.currentTime, 2 ** (shift / 12));
   }
 
   /** Starts the music from the top (a run began). */
@@ -255,12 +262,15 @@ export class GameAudio {
 
   // ── Effects ────────────────────────────────────────────────────────────────
 
-  private playSound(sound: Sound, bus: GainNode, start: number): void {
-    for (const layer of sound) this.playLayer(layer, bus, start);
+  private playSound(sound: Sound, bus: GainNode, start: number, pitch = 1): void {
+    for (const layer of sound) this.playLayer(layer, bus, start, pitch);
   }
 
-  /** One tone or noise layer: its sweep and a decay to silence over its length. */
-  private playLayer(layer: SoundLayer, bus: GainNode, start: number): void {
+  /**
+   * One tone or noise layer: its sweep and a decay to silence over its length. `pitch`
+   * multiplies a tone's frequencies; noise has no pitch to move.
+   */
+  private playLayer(layer: SoundLayer, bus: GainNode, start: number, pitch = 1): void {
     const graph = this.graph;
     if (!graph) return;
     const { ctx } = graph;
@@ -290,8 +300,9 @@ export class GameAudio {
       source = noise;
       sweep = filter.frequency;
     }
-    sweep.setValueAtTime(layer.from, at);
-    if (layer.to !== undefined) sweep.exponentialRampToValueAtTime(layer.to, end);
+    const ratio = layer.kind === 'tone' ? pitch : 1;
+    sweep.setValueAtTime(layer.from * ratio, at);
+    if (layer.to !== undefined) sweep.exponentialRampToValueAtTime(layer.to * ratio, end);
 
     source.onended = () => env.disconnect();
     source.start(at);

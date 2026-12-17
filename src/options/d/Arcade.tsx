@@ -86,7 +86,7 @@ export default function Arcade({ open, onClose }: ArcadeProps) {
                 )}
                 {mode === 'desktop' && <SoundToggle />}
                 {mode === 'desktop' && (
-                  <p className="text-hud od-arcade__hint">Space or click to jump - Down arrow to slide - M to mute</p>
+                  <p className="text-hud od-arcade__hint">Space to jump, again in the air to double jump - Down to slide or dive - M to mute</p>
                 )}
               </div>
             )}

@@ -1,4 +1,5 @@
-export type GameState = 'IDLE' | 'TRANSITION' | 'PLAYING' | 'GAMEOVER';
+/** DYING is the short fall between the last hit and the result panel. */
+export type GameState = 'IDLE' | 'TRANSITION' | 'PLAYING' | 'DYING' | 'GAMEOVER';
 
 export type PlayerAnimState =
   | 'wave'
@@ -25,8 +26,27 @@ export interface ObstacleDef {
 export type ObstacleKind = 'ground' | 'air';
 
 /**
- * Moments the engine announces for sound: a run starts, Roy jumps or slides (only when the
- * move actually happens), the score passes another `SCORE_CONFIG.milestone`, the run ends,
- * and that run beat the best.
+ * Moments the engine announces for sound. Moves are announced only when they actually happen
+ * (a jump that left the ground, a dive that started). `crash` is the end of the run, `hurt` a
+ * lost heart with the run still on; `newBest` follows a crash that beat the best.
  */
-export type GameCue = 'start' | 'jump' | 'slide' | 'milestone' | 'crash' | 'newBest';
+export type GameCue =
+  | 'start'
+  | 'jump'
+  | 'doubleJump'
+  | 'slide'
+  | 'dive'
+  | 'coin'
+  | 'chip'
+  | 'combo'
+  | 'close'
+  | 'shield'
+  | 'shieldBreak'
+  | 'magnet'
+  | 'heart'
+  | 'hurt'
+  | 'mission'
+  | 'zone'
+  | 'fullStack'
+  | 'crash'
+  | 'newBest';

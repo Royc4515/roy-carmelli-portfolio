@@ -14,15 +14,20 @@ best in `localStorage` only, so previews and forks need nothing.
   Secure, SameSite=Lax, a 30-day HS256 JWT. No Google token is stored anywhere.
 - **Runs:** `POST /api/runs {action:"start"}` stamps the run start with the database clock;
   `{action:"submit", score}` closes it and rejects a score higher than the elapsed time allows
-  (8 points/s, plus 5% and 3s of slack). One submit per run, so replays fail.
+  (each game has its own rule, below). One submit per run, so replays fail.
 - **Games:** every endpoint takes an optional `game` (`?game=stack` on GET, `"game":"stack"` in
-  a POST body). Left out, it means Roy Runner, so the requests Roy Runner sends never changed.
+  a POST body). Left out, it means the first Roy Runner (`runner`), whose board is kept as it
+  was but is no longer written to: Roy Runner DX scores differently, so it has its own board
+  (`runnerdx`), a new season.
   The games are the `GAMES` registry in `api/_lib/games.ts`: each has its own two tables, its
   own ceiling and its own time check, and a name that is not in it is answered 400
   `unknown_game` before any query (table names only ever come from the registry). Stack's
   score is the tower's height in blocks; its check allows 2 blocks/s plus 10 blocks
   (`maxPlausibleStackHeight`), and a test plays the real rules flat out to prove an honest
-  tower is never refused. One session cookie covers every game.
+  tower is never refused. Roy Runner DX's check is `maxPlausibleDxScore`: the lower of
+  1,200 points/s plus 6,000 and 800 points/s plus 25,000, measured against a "perfect run"
+  (every coin and chip, every obstacle a close call, never hit) that a test replays. The first
+  Roy Runner's rule was 8 points/s plus 5% and 3s. One session cookie covers every game.
 - **Board:** `GET /api/leaderboard` returns the top 10 plus the caller's own row. Names are
   "First L." with invisible and bidi-override characters stripped. Stored per player: the
   Google account id (`sub`, as the row key, never returned), the "First L." name and the best
@@ -31,11 +36,14 @@ best in `localStorage` only, so previews and forks need nothing.
 - **Writes** must come from the site's own origin (checked on every POST/DELETE) and be JSON.
 - **Schema:** created by the API on its first request (`create table if not exists`), so
   there is no migration to run by hand, also when a game is added: `runner_scores` and
-  `runner_runs`, `stack_scores` and `stack_runs`. See `api/_lib/store.ts`.
+  `runner_runs` (the first Roy Runner), `runner_dx_scores` and `runner_dx_runs`, `stack_scores`
+  and `stack_runs`. See `api/_lib/store.ts`.
 - **Limits:** a browser game cannot be made cheat-proof. The time check stops forged scores
-  sent straight to the API (a fake 999999 would need ~35 hours), not a patched client that
+  sent straight to the API (a fake 999999 needs about 20 minutes of run time in Roy Runner DX,
+  where an honest player would also need that long), not a patched client that
   plays slowly. To remove a row, in Neon's SQL editor:
-  `delete from runner_scores where display_name = '...';` (and the same on `stack_scores`).
+  `delete from runner_dx_scores where display_name = '...';` (and the same on `stack_scores`
+  and `runner_scores`).
   A deletion request covers the player's rows in every game's tables.
 
 ## One-time setup

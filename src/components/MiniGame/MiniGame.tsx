@@ -92,8 +92,9 @@ function isTextField(target: EventTarget | null): boolean {
 }
 
 /** Each engine cue is a sound effect; a run's start and end also start and stop the music. */
-function playCue(audio: GameAudio, cue: GameCue): void {
-  audio.play(cue);
+function playCue(audio: GameAudio, cue: GameCue, pitch?: number): void {
+  if (pitch === undefined) audio.play(cue);
+  else audio.play(cue, pitch);
   if (cue === 'start') {
     audio.startMusic();
     opsTrack('game_start');
@@ -187,7 +188,7 @@ export default function MiniGame({ onQuit, showTouchControls = false }: MiniGame
     const engine = new GameEngine(ctx, {
       onRunStart: () => scoresRef.current.onRunStart(),
       onGameOver: score => scoresRef.current.onGameOver(score),
-      onCue: cue => playCue(audio, cue),
+      onCue: (cue, pitch) => playCue(audio, cue, pitch),
     });
     engine.setBest(scoresRef.current.best);
     engineRef.current = engine;
@@ -205,10 +206,11 @@ export default function MiniGame({ onQuit, showTouchControls = false }: MiniGame
       if (JUMP_KEYS.has(e.code)) {
         if (e.code === 'Space' && isControl(e.target)) return;
         e.preventDefault();
-        engine.handleInput();
+        // A held key repeats: the engine lets a repeat hop again on the ground, never double jump.
+        engine.handleInput(e.repeat);
       } else if (SLIDE_KEYS.has(e.code)) {
         e.preventDefault();
-        engine.handleSlide();
+        engine.handleSlide(e.repeat);
       } else if (e.code === 'Escape') {
         e.preventDefault();
         onQuitRef.current?.();

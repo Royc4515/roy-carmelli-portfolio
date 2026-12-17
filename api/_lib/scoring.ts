@@ -2,20 +2,42 @@
 export const MAX_SCORE = 1_000_000;
 
 /**
- * Points the game awards per second of play. Must equal SCORE_CONFIG.pointsPerSecond in
- * src/components/MiniGame/config.ts (scoring.test.ts fails if they drift); kept here so the
- * functions never import browser code.
+ * Points the first version of Roy Runner awarded per second of play: time was its whole score.
+ * That version was replaced by Roy Runner DX (board `runnerdx`); this board is kept for pages
+ * that were open before the change and still send their scores without a game name.
  */
 export const POINTS_PER_SECOND = 8;
 
 /**
- * The most a run that has lasted `elapsedSeconds` on the server's clock can honestly score.
- * The engine caps a frame at 0.1s, so game time never outruns wall time; 5% plus 3 seconds
- * of slack covers a slow start request.
+ * The most a run of the first Roy Runner that has lasted `elapsedSeconds` on the server's clock
+ * can honestly score. The engine caps a frame at 0.1s, so game time never outruns wall time; 5%
+ * plus 3 seconds of slack covers a slow start request.
  */
 export function maxPlausibleScore(elapsedSeconds: number): number {
   if (!Number.isFinite(elapsedSeconds) || elapsedSeconds < 0) return 0;
   return Math.floor(elapsedSeconds * POINTS_PER_SECOND * 1.05) + 3 * POINTS_PER_SECOND;
+}
+
+/**
+ * Roy Runner DX scores from coins, close calls, skill chips and missions, all times a combo
+ * multiplier, so its bound is two lines and the lower one counts. Early on the skill chips
+ * dominate (one every five seconds, worth thousands at a full combo); once the 15 chips are in,
+ * the score grows at the coin and combo rate. A perfect run of the real rules (every coin,
+ * every obstacle a close call, the combo never dropped) stays under 1200 a second from the
+ * start and under 800 a second plus 15,400 for good; api/_tests/lib.test.ts plays that run and
+ * fails if a change to the game takes it past these lines. The slack (5 seconds' worth early)
+ * covers a start request that waited for the idle database.
+ */
+const DX_EARLY = { perSecond: 1200, slack: 6000 } as const;
+const DX_LATE = { perSecond: 800, slack: 25_000 } as const;
+
+/** The most a Roy Runner DX run of `elapsedSeconds` can honestly score. */
+export function maxPlausibleDxScore(elapsedSeconds: number): number {
+  if (!Number.isFinite(elapsedSeconds) || elapsedSeconds < 0) return 0;
+  return Math.floor(Math.min(
+    elapsedSeconds * DX_EARLY.perSecond + DX_EARLY.slack,
+    elapsedSeconds * DX_LATE.perSecond + DX_LATE.slack,
+  ));
 }
 
 /** Stack's ceiling: the same as the client keeps for its local best (src/options/f/arcade/stack/best.ts). */

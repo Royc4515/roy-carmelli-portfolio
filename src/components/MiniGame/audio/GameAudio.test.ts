@@ -83,6 +83,33 @@ describe('GameAudio', () => {
     expect(lastContext().sources.length).toBeGreaterThan(0);
   });
 
+  it('raises a cue by the semitones asked for, and plays it as written for a bad number', () => {
+    const audio = new GameAudio();
+    const written = SFX.coin[0].from;
+    audio.play('coin');
+    audio.play('coin', 12);
+    audio.play('coin', NaN);
+    audio.play('coin', 1000); // capped at two octaves
+    const starts = lastContext().sources.map(s => s.frequency.setValueAtTime.mock.calls[0][0] as number);
+    expect(starts[0]).toBeCloseTo(written);
+    expect(starts[1]).toBeCloseTo(written * 2);
+    expect(starts[2]).toBeCloseTo(written);
+    expect(starts[3]).toBeCloseTo(written * 4);
+  });
+
+  it('has a sound for every cue, each short enough to keep up with the game', () => {
+    for (const [cue, sound] of Object.entries(SFX)) {
+      expect(sound.length, cue).toBeGreaterThan(0);
+      for (const layer of sound) {
+        expect(layer.gain, cue).toBeGreaterThan(0);
+        expect(layer.gain, cue).toBeLessThanOrEqual(0.5);
+        expect(layer.at + layer.dur, cue).toBeLessThan(1.2);
+      }
+    }
+    // Coins come five at a time.
+    expect(SFX.coin[0].dur).toBeLessThanOrEqual(0.1);
+  });
+
   it('plays one source per layer of a cue, starting now', () => {
     const audio = new GameAudio();
     audio.play('slide');

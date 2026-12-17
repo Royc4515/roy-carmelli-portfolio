@@ -677,7 +677,7 @@ function ControlsHint() {
       <Chip>
         <kbd className="font-[inherit]">Space</kbd>
       </Chip>
-      <span>/ click to jump</span>
+      <span>/ click to jump, twice to double jump</span>
       <span aria-hidden="true">·</span>
       <Chip>
         <kbd className="flex items-center font-[inherit]">
@@ -685,7 +685,7 @@ function ControlsHint() {
           <span className="sr-only">Down arrow</span>
         </kbd>
       </Chip>
-      <span>to slide</span>
+      <span>to slide or dive</span>
     </p>
   );
 }

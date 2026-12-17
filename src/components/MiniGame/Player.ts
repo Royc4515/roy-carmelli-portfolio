@@ -1,5 +1,5 @@
 import {
-  CANVAS_CONFIG, PHYSICS_CONFIG, PLAYER_CONFIG,
+  CANVAS_CONFIG, MOVES_CONFIG, PHYSICS_CONFIG, PLAYER_CONFIG,
   SPRITE_PATHS, FRAME_INTERVALS,
 } from './config';
 import type { AABB, PlayerAnimState } from './types';
@@ -46,6 +46,15 @@ export function slideFrame(elapsed: number): SlideFrame {
 }
 /** Roy's shadow spans this share of his sprite (his arms and the frame padding stick out). */
 const SHADOW_SHARE = 0.55;
+/** While he cannot be hit, Roy is hidden for every other one of these (s). */
+const BLINK_S = 0.08;
+
+/** What a jump press did: a jump from the ground, the second jump in the air, or nothing yet. */
+export type JumpMove = 'jump' | 'double' | null;
+/** What a slide press did: a slide on the ground, a dive from the air, or nothing. */
+export type SlideMove = 'slide' | 'dive' | null;
+/** What happened to Roy during an update: he landed, landed a dive, or a buffered jump fired. */
+export type PlayerEvent = 'land' | 'diveLand' | 'jump' | null;
 
 export class Player {
   x: number;
@@ -54,10 +63,20 @@ export class Player {
   isOnGround = true;
   animState: PlayerAnimState = 'wave';
 
+  /** Seconds left in which Roy cannot be hit (he blinks meanwhile). */
+  invulnerable = 0;
+
   private frameIdx = 0;
   private frameClock = 0;
   private prevAnimState: PlayerAnimState = 'wave';
   private slideTimer = 0;
+  /** Jumps used since Roy last stood on the ground (0, 1 or 2). */
+  private jumps = 0;
+  /** Roy is diving: the landing turns into a slide. */
+  private diving = false;
+  /** Seconds a jump pressed in the air stays wanted. */
+  private jumpBuffer = 0;
+  private blinkClock = 0;
 
   private readonly groundStandY: number;
 
@@ -69,21 +88,52 @@ export class Player {
     void canvasH;
   }
 
-  /** Jumps if Roy is on the ground; returns whether he did. */
-  jump(): boolean {
-    if (!this.isOnGround) return false;
-    if (this.animState === 'slide') this.slideTimer = 0; // cancel slide on jump
-    this.velocityY = PHYSICS_CONFIG.jumpForce;
-    this.isOnGround = false;
-    return true;
+  /** How far (px) Roy's feet are above the ground. */
+  get lift(): number {
+    return this.groundStandY - this.y;
   }
 
-  /** Starts a slide if Roy is running on the ground; returns whether he did. */
-  slide(): boolean {
-    if (!this.isOnGround || this.animState === 'slide') return false;
-    this.animState = 'slide';
-    this.slideTimer = PLAYER_CONFIG.slideDuration;
-    return true;
+  get centerX(): number {
+    return this.x + PLAYER_CONFIG.displayW / 2;
+  }
+
+  /** The feet line's y. */
+  get feetY(): number {
+    return this.groundStandY + PLAYER_CONFIG.displayH;
+  }
+
+  /**
+   * A jump press: a jump from the ground, a second jump in the air (once), and otherwise a
+   * wish that is kept for MOVES_CONFIG.jumpBuffer seconds and granted on landing.
+   */
+  jump(): JumpMove {
+    if (this.isOnGround) {
+      this.takeOff(PHYSICS_CONFIG.jumpForce);
+      this.jumps = 1;
+      return 'jump';
+    }
+    const landingSoon = this.velocityY > 0 && this.lift < MOVES_CONFIG.bufferLift;
+    if (this.jumps < 2 && !landingSoon) {
+      this.takeOff(MOVES_CONFIG.doubleJumpForce);
+      this.jumps = 2;
+      return 'double';
+    }
+    this.jumpBuffer = MOVES_CONFIG.jumpBuffer;
+    return null;
+  }
+
+  /** A slide press: a slide on the ground, a dive (fast fall into a slide) in the air. */
+  slide(): SlideMove {
+    if (this.isOnGround) {
+      if (this.animState === 'slide') return null;
+      this.animState = 'slide';
+      this.slideTimer = PLAYER_CONFIG.slideDuration;
+      return 'slide';
+    }
+    if (this.diving) return null;
+    this.diving = true;
+    this.velocityY = Math.max(this.velocityY, MOVES_CONFIG.diveSpeed);
+    return 'dive';
   }
 
   reset(canvasW: number): void {
@@ -96,9 +146,20 @@ export class Player {
     this.frameClock = 0;
     this.prevAnimState = 'wave';
     this.slideTimer = 0;
+    this.jumps = 0;
+    this.diving = false;
+    this.jumpBuffer = 0;
+    this.invulnerable = 0;
+    this.blinkClock = 0;
   }
 
-  update(dt: number): void {
+  update(dt: number): PlayerEvent {
+    let event: PlayerEvent = null;
+    if (this.invulnerable > 0) {
+      this.invulnerable = Math.max(0, this.invulnerable - dt);
+      this.blinkClock += dt;
+    }
+
     // ── Slide timer ───────────────────────────────────────────────────────
     if (this.animState === 'slide') {
       this.slideTimer -= dt;
@@ -120,9 +181,27 @@ export class Player {
         this.y = this.groundStandY;
         this.velocityY = 0;
         this.isOnGround = true;
+        this.jumps = 0;
+        event = 'land';
         if (this.animState === 'jumpUp' || this.animState === 'jumpDown') {
           this.animState = 'run';
         }
+        if (this.diving) {
+          this.diving = false;
+          this.animState = 'slide';
+          this.slideTimer = MOVES_CONFIG.diveSlide;
+          event = 'diveLand';
+        }
+      }
+    }
+
+    // ── A jump pressed just before landing ───────────────────────────────
+    if (this.jumpBuffer > 0) {
+      this.jumpBuffer -= dt;
+      if (this.isOnGround) {
+        this.jumpBuffer = 0;
+        this.jump();
+        event = 'jump';
       }
     }
 
@@ -153,6 +232,15 @@ export class Player {
         }
       }
     }
+    return event;
+  }
+
+  private takeOff(force: number): void {
+    if (this.animState === 'slide') this.slideTimer = 0; // a jump cancels the slide
+    this.velocityY = force;
+    this.isOnGround = false;
+    this.diving = false;
+    this.jumpBuffer = 0;
   }
 
   get isSliding(): boolean {
@@ -180,6 +268,7 @@ export class Player {
   }
 
   draw(ctx: CanvasRenderingContext2D, renderer: SpriteRenderer): void {
+    if (this.invulnerable > 0 && Math.floor(this.blinkClock / BLINK_S) % 2 === 1) return;
     const src = this.frames[Math.min(this.frameIdx, this.frames.length - 1)];
     if (this.isSliding) {
       const f = slideFrame(PLAYER_CONFIG.slideDuration - this.slideTimer);

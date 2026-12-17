@@ -2,10 +2,15 @@
 import { describe, it, expect } from 'vitest';
 import { SignJWT, exportJWK, generateKeyPair, createLocalJWKSet } from 'jose';
 import { publicNames } from '../_lib/names.js';
-import { MAX_SCORE, MAX_STACK_HEIGHT, POINTS_PER_SECOND, maxPlausibleScore, maxPlausibleStackHeight } from '../_lib/scoring.js';
+import { MAX_SCORE, MAX_STACK_HEIGHT, maxPlausibleDxScore, maxPlausibleScore, maxPlausibleStackHeight } from '../_lib/scoring.js';
 import { GAMES, GAME_IDS, parseGame, parseGameScore } from '../_lib/games.js';
 import { verifyGoogleIdToken } from '../_lib/google.js';
-import { SCORE_CONFIG } from '../../src/components/MiniGame/config';
+import { RUN_CONFIG, SCROLL_CONFIG } from '../../src/components/MiniGame/config';
+import { Course, type Item } from '../../src/components/MiniGame/course';
+import type { Obstacle } from '../../src/components/MiniGame/Obstacle';
+import { RunState } from '../../src/components/MiniGame/run';
+import { RUNNER_SKILLS } from '../../src/components/MiniGame/skills';
+import { seededRng } from '../../src/components/MiniGame/testRng';
 import { CELL, StackGame } from '../../src/options/f/arcade/stack/stackGame';
 import { normalizeHeight } from '../../src/options/f/arcade/stack/best';
 import { CLIENT_ID } from './fakes.js';
@@ -31,11 +36,7 @@ describe('publicNames', () => {
 });
 
 describe('scoring', () => {
-  it('matches the game\'s points per second', () => {
-    expect(POINTS_PER_SECOND).toBe(SCORE_CONFIG.pointsPerSecond);
-  });
-
-  it('allows what an honest run can score, with slack, and nothing for a bad clock', () => {
+  it('allows what an honest run of the first Roy Runner could score, with slack, and nothing for a bad clock', () => {
     expect(maxPlausibleScore(60)).toBe(Math.floor(60 * 8 * 1.05) + 24);
     expect(maxPlausibleScore(0)).toBe(24);
     expect(maxPlausibleScore(-5)).toBe(0);
@@ -54,6 +55,7 @@ describe('games', () => {
     expect(parseGame(undefined)).toBe('runner');
     expect(parseGame(null)).toBe('runner');
     expect(parseGame('stack')).toBe('stack');
+    expect(parseGame('runnerdx')).toBe('runnerdx');
     for (const bad of ['', 'Stack', 'runner_scores; drop table x', 'constructor', '__proto__', 7, {}]) expect(parseGame(bad)).toBeNull();
   });
 
@@ -67,6 +69,74 @@ describe('games', () => {
     expect(parseGameScore('stack', MAX_STACK_HEIGHT)).toBe(MAX_STACK_HEIGHT);
     expect(parseGameScore('stack', MAX_STACK_HEIGHT + 1)).toBeNull();
     expect(parseGameScore('runner', MAX_STACK_HEIGHT + 1)).toBe(MAX_STACK_HEIGHT + 1);
+  });
+});
+
+describe('Roy Runner DX scoring', () => {
+  it('keeps the browser\'s ceiling under the board\'s', () => {
+    expect(RUN_CONFIG.maxScore).toBeLessThanOrEqual(GAMES.runnerdx.maxScore);
+    expect(parseGameScore('runnerdx', RUN_CONFIG.maxScore)).toBe(RUN_CONFIG.maxScore);
+  });
+
+  it('allows a little at once, the lower of its two lines later, and nothing for a bad clock', () => {
+    expect(maxPlausibleDxScore(0)).toBe(6000);
+    expect(maxPlausibleDxScore(10)).toBe(18_000);
+    expect(maxPlausibleDxScore(100)).toBe(105_000);
+    expect(maxPlausibleDxScore(-1)).toBe(0);
+    expect(maxPlausibleDxScore(NaN)).toBe(0);
+  });
+
+  /**
+   * The best run the rules allow: every coin and chip taken the moment the course sends it
+   * (earlier than Roy could reach it), every obstacle cleared as a close call, never a hit, so
+   * the combo climbs to its cap and stays. No real run scores faster.
+   */
+  function perfectRun(seed: number, seconds: number, eachSecond: (run: RunState) => void): RunState {
+    const FRAME = 1 / 60;
+    const course = new Course(seededRng(seed));
+    const run = new RunState(RUNNER_SKILLS.length);
+    const items = new Set<Item>();
+    const obstacles = new Set<Obstacle>();
+    let nextCheck = 1;
+    while (run.time < seconds) {
+      run.tick(FRAME);
+      const speed = Math.min(SCROLL_CONFIG.initialSpeed + SCROLL_CONFIG.acceleration * run.time, SCROLL_CONFIG.maxSpeed);
+      course.update(FRAME, { time: run.time, speed, collected: run.collected, hearts: RUN_CONFIG.hearts, maxHearts: RUN_CONFIG.hearts });
+      for (const it of course.items) {
+        if (items.has(it)) continue;
+        items.add(it);
+        if (it.kind === 'chip') run.chip(it.skill);
+        else run.coin();
+      }
+      for (const o of course.obstacles) {
+        if (obstacles.has(o)) continue;
+        obstacles.add(o);
+        run.closeCall();
+      }
+      if (run.time >= nextCheck) {
+        nextCheck += 1;
+        eachSecond(run);
+      }
+    }
+    return run;
+  }
+
+  // The server must never refuse a score the game really let someone make.
+  it.each([1, 2, 3, 4, 5, 6])('never refuses a perfect run, at any second of ten minutes (seed %i)', seed => {
+    const run = perfectRun(seed, 600, r => {
+      // With room to spare: at least 3% under the line, so a small tuning change does not cross it.
+      expect(r.score * 1.03).toBeLessThan(maxPlausibleDxScore(r.time));
+    });
+    expect(run.stackFull).toBe(true);
+    expect(run.mult).toBe(RUN_CONFIG.maxMult);
+  });
+
+  it('is not so loose that it means nothing', () => {
+    // Under twice the perfect run after a minute and after ten.
+    for (const seconds of [60, 600]) {
+      const run = perfectRun(1, seconds, () => {});
+      expect(maxPlausibleDxScore(seconds)).toBeLessThan(run.score * 2);
+    }
   });
 });
 

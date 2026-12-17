@@ -100,11 +100,62 @@ export const OBSTACLE_CONFIG = {
   hitboxInsetShare: 0.2,
 } as const;
 
-// ─── Score ────────────────────────────────────────────────────────────────────
-export const SCORE_CONFIG = {
-  pointsPerSecond: 8,
-  /** A chime every this many points (about every 12 s). */
-  milestone: 100,
+// ─── Moves ────────────────────────────────────────────────────────────────────
+export const MOVES_CONFIG = {
+  /** Upward speed of the second jump: a little under the first, so it reads as a boost. */
+  doubleJumpForce: -540,
+  /** Downward speed a dive sets at once (under PHYSICS_CONFIG.maxFallSpeed). */
+  diveSpeed: 880,
+  /** A dive lands in a slide this long (s). */
+  diveSlide: 0.5,
+  /** A jump pressed this long (s) before landing still happens on landing. */
+  jumpBuffer: 0.12,
+  /**
+   * Falling and this close (px) to the ground, a jump press waits for the landing instead of
+   * spending the double jump: the player meant "jump again", not "boost".
+   */
+  bufferLift: 24,
+} as const;
+
+// ─── Run rules ────────────────────────────────────────────────────────────────
+/**
+ * Scoring and survival. api/_lib/scoring.ts bounds what a run of a given length can score from
+ * these numbers; api/_tests/lib.test.ts plays a perfect run and fails if the bound is too low.
+ */
+export const RUN_CONFIG = {
+  hearts: 3,
+  /** Points per second of running, before the multiplier. */
+  passivePerSecond: 12,
+  coin: 10,
+  closeCall: 30,
+  chip: 250,
+  mission: 500,
+  /** One-time bonus for collecting every skill chip. */
+  fullStack: 5000,
+  /** Chain needed per multiplier step, and the highest multiplier. */
+  chainPerMult: 5,
+  maxMult: 8,
+  /** Seconds a chain survives without a pickup. */
+  chainHold: 2.6,
+  chainCoin: 1,
+  chainClose: 3,
+  chainChip: 4,
+  /** Clearing an obstacle by less than this (px) is a close call. */
+  closeGap: 16,
+  /** Seconds Roy cannot be hit after losing a heart, and after a shield breaks. */
+  hurtInvulnerable: 1.3,
+  shieldInvulnerable: 1.1,
+  magnetSeconds: 7,
+  magnetRadius: 190,
+  magnetPull: 520,
+  /** Seconds a rest lasts between two missions. */
+  missionRest: 1.6,
+  /** A mission not done after this many seconds makes way for the next, so none blocks the rest. */
+  missionPatience: 25,
+  /** The forest changes its light every this many seconds. */
+  zoneSeconds: 15,
+  /** Six digits, as the HUD shows; under the board's ceiling. */
+  maxScore: 999_999,
 } as const;
 
 // ─── Sprite paths ─────────────────────────────────────────────────────────────
