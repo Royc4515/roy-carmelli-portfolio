@@ -4,7 +4,7 @@
    and night. The game's HUD is the exception, see below. */
 
 .of-arcade {
-  width: min(46rem, 100vw - 1.5rem);
+  width: min(64rem, 100vw - 1.5rem);
   max-width: none;
   max-height: calc(100dvh - 1.5rem);
   margin: auto;
@@ -16,7 +16,7 @@
   box-shadow: var(--of-shadow);
   overflow: hidden;
 }
-.of-arcade[data-view='stack'] {
+.of-arcade:not([data-view='menu']) {
   width: min(68rem, 100vw - 1.5rem);
 }
 /* don't touch / only while open: an author `display` on a closed <dialog> would show it. */
@@ -45,7 +45,7 @@
   gap: 0.75rem;
   padding: 0.75rem 0.75rem 0.75rem 1.5rem;
 }
-.of-arcade[data-view='stack'] .of-arcade__head {
+.of-arcade:not([data-view='menu']) .of-arcade__head {
   padding-left: 0.75rem;
 }
 .of-arcade__title {
@@ -84,11 +84,17 @@
 /* ── The shelf ────────────────────────────────────────────────────────────── */
 .of-arcade__games {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
   list-style: none;
   margin: 0;
   padding: 0;
+}
+/* Three cards need the room: narrower than this they go two to a row, and the shelf scrolls. */
+@media (max-width: 60rem) {
+  .of-arcade__games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .of-game {
   display: flex;
@@ -652,7 +658,7 @@
 /* ── Phones: the arcade takes the whole screen ────────────────────────────── */
 @media (max-width: 47.99rem), (max-height: 31.25rem) {
   .of-arcade,
-  .of-arcade[data-view='stack'] {
+  .of-arcade:not([data-view='menu']) {
     width: 100vw;
     height: 100dvh;
     max-height: none;
@@ -663,7 +669,7 @@
   .of-arcade__head {
     padding: calc(0.375rem + env(safe-area-inset-top)) 0.5rem 0.375rem 1rem;
   }
-  .of-arcade[data-view='stack'] .of-arcade__head {
+  .of-arcade:not([data-view='menu']) .of-arcade__head {
     padding-left: 0.5rem;
   }
   .of-arcade__title {
@@ -823,5 +829,74 @@
   .of-stack__count,
   .of-stack__legend {
     display: none;
+  }
+}
+
+/* ── Roy's Island: on Stack's stage, plus the card of the place Roy stands at ───── */
+.of-island {
+  /* don't touch / a tap walks Roy there; without this a drag on the island scrolls the dialog. */
+  touch-action: none;
+}
+.of-island__place {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: min(34rem, 100% - 1.5rem);
+  padding: 0.875rem 1rem 0.875rem 1.25rem;
+  border: 1px solid var(--of-edge);
+  border-radius: 20px;
+  background: var(--of-panel);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  color: var(--of-ink);
+  box-shadow: var(--of-shadow);
+  cursor: default;
+}
+.of-island__place-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.of-island__place-name {
+  margin: 0 0 0.125rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.of-island__place p {
+  margin: 0;
+  color: var(--of-ink-soft, inherit);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.of-island__place .of-btn {
+  flex: none;
+}
+.of-island__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0.25rem 0 auto;
+  padding: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .of-island__place {
+    animation: of-stack-card 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@media (max-width: 40rem) {
+  .of-island__place {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.625rem;
+    bottom: 0.5rem;
+    padding: 0.75rem 0.875rem;
+  }
+  .of-island__place .of-btn {
+    justify-content: center;
   }
 }

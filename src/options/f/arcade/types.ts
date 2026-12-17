@@ -1,5 +1,5 @@
-/** What the arcade dialog shows: the list of games, or Stack. (Roy Runner opens in its own pixel dialog.) */
-export type ArcadeView = 'menu' | 'stack';
+/** What the arcade dialog shows: the list of games, or one of its own two. (Roy Runner opens in its own pixel dialog.) */
+export type ArcadeView = 'menu' | 'stack' | 'island';
 
 export interface ArcadeHubProps {
   open: boolean;
@@ -10,4 +10,6 @@ export interface ArcadeHubProps {
   onRunner: () => void;
   /** Leaves the arcade for the projects. */
   onSeeWork: () => void;
+  /** Leaves the arcade for a section of the page, by its id (Roy's Island's places). */
+  onGoTo: (sectionId: string) => void;
 }

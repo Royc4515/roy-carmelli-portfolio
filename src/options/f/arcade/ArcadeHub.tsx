@@ -4,6 +4,8 @@ import { useModalDialog } from '../../shared/hooks';
 import { ArrowRight, Close, Play } from '../../shared/icons';
 import { ARCADE_GAMES, type ArcadeGameId } from './games';
 import { readStackBest } from './stack/best';
+import { readIslandBest } from './island/best';
+import IslandGame from './island/IslandGame';
 import StackGame from './stack/StackGame';
 import type { ArcadeHubProps } from './types';
 import './arcade.css';
@@ -13,34 +15,35 @@ import './arcade.css';
  * own glass; Stack plays inside it, and Roy Runner, a pixel game with its own chrome, is handed
  * to the pixel dialog it has always used. Loaded only when someone opens it.
  */
-export default function ArcadeHub({ open, view, onView, onClose, onRunner, onSeeWork }: ArcadeHubProps) {
+export default function ArcadeHub({ open, view, onView, onClose, onRunner, onSeeWork, onGoTo }: ArcadeHubProps) {
   const ref = useModalDialog(open, onClose);
   const first = useRef<HTMLButtonElement>(null);
-  const [bests, setBests] = useState<Record<ArcadeGameId, number>>({ stack: 0, runner: 0 });
+  const [bests, setBests] = useState<Record<ArcadeGameId, number>>({ stack: 0, runner: 0, island: 0 });
 
   // Read when the menu comes up, so a game just played shows its new best.
   useEffect(() => {
     if (!open || view !== 'menu') return;
-    setBests({ stack: readStackBest(), runner: readLocalBest() });
+    setBests({ stack: readStackBest(), runner: readLocalBest(), island: readIslandBest() });
     // don't touch / showModal() focuses the first button in the dialog, which is Close; the
     // keyboard should start on a game.
     first.current?.focus({ preventScroll: true });
   }, [open, view]);
 
-  const pick = (id: ArcadeGameId) => (id === 'stack' ? onView('stack') : onRunner());
-  const game = view === 'stack' ? ARCADE_GAMES.find(g => g.id === 'stack') : undefined;
+  const pick = (id: ArcadeGameId) => (id === 'runner' ? onRunner() : onView(id));
+  const game = view === 'menu' ? undefined : ARCADE_GAMES.find(g => g.id === view);
+  const toMenu = () => onView('menu');
 
   return (
     <dialog ref={ref} className="of-arcade" data-view={view} aria-labelledby="of-arcade-title">
       <div className="of-arcade__head">
         {game && (
-          <button type="button" className="of-arcade__back" onClick={() => onView('menu')}>
+          <button type="button" className="of-arcade__back" onClick={toMenu}>
             <ArrowRight style={{ rotate: '180deg' }} />
             All games
           </button>
         )}
         <h2 className="of-arcade__title" id="of-arcade-title">{game ? game.name : 'Arcade'}</h2>
-        {!game && <p className="of-arcade__sub">Two small games. Pick one.</p>}
+        {!game && <p className="of-arcade__sub">Three small games. Pick one.</p>}
         <button type="button" className="of-icon-btn of-arcade__close" onClick={onClose} aria-label="Close the arcade">
           <Close />
         </button>
@@ -82,7 +85,7 @@ export default function ArcadeHub({ open, view, onView, onClose, onRunner, onSee
         </div>
       ) : (
         // Mounted only while open: closing the dialog stops the game's loop and frees its WebGL context.
-        open && <StackGame onSeeWork={onSeeWork} />
+        open && (view === 'island' ? <IslandGame onSeeWork={onSeeWork} onGoTo={onGoTo} onGames={toMenu} /> : <StackGame onSeeWork={onSeeWork} />)
       )}
     </dialog>
   );

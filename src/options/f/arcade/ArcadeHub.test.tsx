@@ -9,7 +9,7 @@ import { bio } from '../../shared/content';
 import { LOCAL_BEST_KEY } from '../../../lib/runnerScores';
 
 function hub(view: ArcadeView, open = true) {
-  const props: ArcadeHubProps = { open, view, onView: vi.fn(), onClose: vi.fn(), onRunner: vi.fn(), onSeeWork: vi.fn() };
+  const props: ArcadeHubProps = { open, view, onView: vi.fn(), onClose: vi.fn(), onRunner: vi.fn(), onSeeWork: vi.fn(), onGoTo: vi.fn() };
   return { props, ...render(<ArcadeHub {...props} />) };
 }
 
@@ -65,6 +65,26 @@ describe('ArcadeHub (option F)', () => {
     expect(props.onSeeWork).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: /all games/i }));
     expect(props.onView).toHaveBeenCalledWith('menu');
+  });
+
+  it("opens Roy's Island inside the dialog, with a way back to the games", () => {
+    const { props } = hub('menu');
+    fireEvent.click(screen.getByRole('button', { name: /^play roy's island\./i }));
+    expect(props.onView).toHaveBeenCalledWith('island');
+  });
+
+  it("shows Roy's Island under its own title, and its no-WebGL card in jsdom", () => {
+    const { props } = hub('island');
+    expect(screen.getByRole('heading', { name: "Roy's Island" })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /roy's island needs webgl2/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /all games/i }));
+    expect(props.onView).toHaveBeenCalledWith('menu');
+  });
+
+  it("reads the island's best as a time", () => {
+    localStorage.setItem('roy-island-best', '75');
+    hub('menu');
+    expect(screen.getByRole('button', { name: /^play roy's island\..*your best: 1:15\./i })).toBeInTheDocument();
   });
 
   it('does not keep the game mounted behind a closed dialog', () => {

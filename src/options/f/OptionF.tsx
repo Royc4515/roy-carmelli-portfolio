@@ -372,12 +372,14 @@ export default function OptionF({ live = false }: { live?: boolean }) {
   // likewise a late `close` from the runner must not reopen the menu over something else.
   const closeArcade = useCallback(() => setArcade(a => (a === 'runner' ? a : 'closed')), []);
   const quitRunner = useCallback(() => setArcade(a => (a === 'runner' ? 'menu' : a)), []);
-  const seeWork = useCallback(() => {
+  /** Leaves the arcade for a section of the page (the island's places, a game's "See the work"). */
+  const leaveArcadeFor = useCallback((id: string) => {
     setArcade('closed');
     // After the dialog has closed: it hands focus back to the button that opened it, which would
     // otherwise interrupt the scroll.
-    window.setTimeout(() => frameSection(FIRST_PROJECT_ID, !window.matchMedia('(prefers-reduced-motion: reduce)').matches), 60);
+    window.setTimeout(() => frameSection(id, !window.matchMedia('(prefers-reduced-motion: reduce)').matches), 60);
   }, []);
+  const seeWork = useCallback(() => leaveArcadeFor(FIRST_PROJECT_ID), [leaveArcadeFor]);
   const [asking, setAsking] = useState(false);
   const stopAsking = useCallback(() => setAsking(false), []);
   // When Pixel Roy answers in the chat, the scene's Roy jumps: one character, two places.
@@ -616,12 +618,13 @@ export default function OptionF({ live = false }: { live?: boolean }) {
       {arcadeUsed.current ? (
         <Suspense fallback={null}>
           <ArcadeHub
-            open={arcade === 'menu' || arcade === 'stack'}
-            view={arcade === 'stack' ? 'stack' : 'menu'}
+            open={arcade !== 'closed' && arcade !== 'runner'}
+            view={arcade === 'closed' || arcade === 'runner' ? 'menu' : arcade}
             onView={showArcade}
             onClose={closeArcade}
             onRunner={playRunner}
             onSeeWork={seeWork}
+            onGoTo={leaveArcadeFor}
           />
         </Suspense>
       ) : null}

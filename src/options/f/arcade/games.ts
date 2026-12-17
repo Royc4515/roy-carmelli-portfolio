@@ -1,8 +1,10 @@
+import { formatTime } from './island/islandGame';
+
 /**
- * The arcade's shelf. Capped on purpose: this is a developer's portfolio with a couple of games
- * in it, not a games site, so a new game replaces one rather than joining the list.
+ * The arcade's shelf. Capped on purpose at three: this is a developer's portfolio with a few
+ * games in it, not a games site, so a fourth game replaces one rather than joining the list.
  */
-export type ArcadeGameId = 'stack' | 'runner';
+export type ArcadeGameId = 'stack' | 'runner' | 'island';
 
 export interface ArcadeGame {
   id: ArcadeGameId;
@@ -11,7 +13,7 @@ export interface ArcadeGame {
   line: string;
   meta: string;
   image: string;
-  /** How the best result reads on the card, e.g. "12 high". */
+  /** How the best result reads on the card, e.g. "12 high". The island's best is a time in seconds. */
   best: (value: number) => string;
 }
 
@@ -19,7 +21,7 @@ export const ARCADE_GAMES: readonly ArcadeGame[] = [
   {
     id: 'stack',
     name: 'Stack',
-    tag: 'New',
+    tag: 'Tower',
     line: "Build Roy's tech stack, one block at a time.",
     meta: 'One button · about a minute',
     image: '/assets/arcade/stack.jpg',
@@ -33,5 +35,14 @@ export const ARCADE_GAMES: readonly ArcadeGame[] = [
     meta: 'Jump, dive, collect · endless',
     image: '/assets/arcade/runner-dx.jpg',
     best: v => `${v} pts`,
+  },
+  {
+    id: 'island',
+    name: "Roy's Island",
+    tag: 'New',
+    line: 'Walk the site as an island: six places, fifteen skills.',
+    meta: 'Explore · about a minute',
+    image: '/assets/arcade/island.jpg',
+    best: v => formatTime(v),
   },
 ];
