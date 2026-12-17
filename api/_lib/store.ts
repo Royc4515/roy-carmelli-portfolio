@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import { MAX_SCORE } from './scoring.js';
+import { GAMES, GAME_IDS, type GameId } from './games.js';
 
 /** Runs one parameterized statement and returns its rows. */
 export type Query = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>;
@@ -11,33 +11,37 @@ export interface LeaderboardRow {
   isMe: boolean;
 }
 
-/** Everything the scoreboard keeps. Each method is one atomic statement. */
+/** Everything the scoreboards keep, one board per game. Each method is one atomic statement. */
 export interface ScoreStore {
-  getBest(playerId: string): Promise<number>;
-  /** Opens (or restarts) the player's run, stamped with the database clock. */
-  startRun(playerId: string): Promise<void>;
+  getBest(game: GameId, playerId: string): Promise<number>;
+  /** Opens (or restarts) the player's run in that game, stamped with the database clock. */
+  startRun(game: GameId, playerId: string): Promise<void>;
   /** Closes the player's run: the seconds it lasted, or `null` when none was open. */
-  closeRun(playerId: string): Promise<number | null>;
+  closeRun(game: GameId, playerId: string): Promise<number | null>;
   /** Keeps the higher of the stored best and `score`; returns the best afterwards. */
-  saveScore(playerId: string, displayName: string, score: number): Promise<number>;
-  leaderboard(limit: number, playerId: string | null): Promise<LeaderboardRow[]>;
+  saveScore(game: GameId, playerId: string, displayName: string, score: number): Promise<number>;
+  leaderboard(game: GameId, limit: number, playerId: string | null): Promise<LeaderboardRow[]>;
 }
 
 // Idempotent, so it can run on every cold start: the first request after the Neon store is
-// connected creates the tables and nobody has to run a migration by hand.
-const SCHEMA = [
-  `create table if not exists runner_scores (
-     player_id    text primary key check (char_length(player_id) between 1 and 300),
-     display_name text not null check (char_length(display_name) between 1 and 32),
-     best_score   integer not null check (best_score between 0 and ${MAX_SCORE}),
-     updated_at   timestamptz not null default now()
-   )`,
-  `create index if not exists runner_scores_rank_idx on runner_scores (best_score desc, updated_at asc)`,
-  `create table if not exists runner_runs (
-     player_id  text primary key check (char_length(player_id) between 1 and 300),
-     started_at timestamptz not null default now()
-   )`,
-];
+// connected (or after a game is added to GAMES) creates the tables and nobody has to run a
+// migration by hand.
+const SCHEMA = GAME_IDS.flatMap(id => {
+  const { scoresTable, runsTable, maxScore } = GAMES[id];
+  return [
+    `create table if not exists ${scoresTable} (
+       player_id    text primary key check (char_length(player_id) between 1 and 300),
+       display_name text not null check (char_length(display_name) between 1 and 32),
+       best_score   integer not null check (best_score between 0 and ${maxScore}),
+       updated_at   timestamptz not null default now()
+     )`,
+    `create index if not exists ${scoresTable}_rank_idx on ${scoresTable} (best_score desc, updated_at asc)`,
+    `create table if not exists ${runsTable} (
+       player_id  text primary key check (char_length(player_id) between 1 and 300),
+       started_at timestamptz not null default now()
+     )`,
+  ];
+});
 
 export class PgScoreStore implements ScoreStore {
   private schemaReady: Promise<void> | null = null;
@@ -54,36 +58,36 @@ export class PgScoreStore implements ScoreStore {
     return this.schemaReady;
   }
 
-  async getBest(playerId: string): Promise<number> {
+  async getBest(game: GameId, playerId: string): Promise<number> {
     await this.ensureSchema();
-    const rows = await this.query('select best_score from runner_scores where player_id = $1', [playerId]);
+    const rows = await this.query(`select best_score from ${GAMES[game].scoresTable} where player_id = $1`, [playerId]);
     return Number(rows[0]?.best_score ?? 0);
   }
 
-  async startRun(playerId: string): Promise<void> {
+  async startRun(game: GameId, playerId: string): Promise<void> {
     await this.ensureSchema();
     await this.query(
-      `insert into runner_runs (player_id, started_at) values ($1, now())
+      `insert into ${GAMES[game].runsTable} (player_id, started_at) values ($1, now())
        on conflict (player_id) do update set started_at = excluded.started_at`,
       [playerId],
     );
   }
 
-  async closeRun(playerId: string): Promise<number | null> {
+  async closeRun(game: GameId, playerId: string): Promise<number | null> {
     await this.ensureSchema();
     // Deleting and measuring in one statement: a replayed submit finds no run to close.
     const rows = await this.query(
-      `delete from runner_runs where player_id = $1
+      `delete from ${GAMES[game].runsTable} where player_id = $1
        returning extract(epoch from now() - started_at)::float8 as elapsed`,
       [playerId],
     );
     return rows.length ? Number(rows[0].elapsed) : null;
   }
 
-  async saveScore(playerId: string, displayName: string, score: number): Promise<number> {
+  async saveScore(game: GameId, playerId: string, displayName: string, score: number): Promise<number> {
     await this.ensureSchema();
     const rows = await this.query(
-      `insert into runner_scores as s (player_id, display_name, best_score) values ($1, $2, $3)
+      `insert into ${GAMES[game].scoresTable} as s (player_id, display_name, best_score) values ($1, $2, $3)
        on conflict (player_id) do update
          set best_score   = greatest(s.best_score, excluded.best_score),
              display_name = excluded.display_name,
@@ -95,7 +99,7 @@ export class PgScoreStore implements ScoreStore {
     return Number(rows[0].best_score);
   }
 
-  async leaderboard(limit: number, playerId: string | null): Promise<LeaderboardRow[]> {
+  async leaderboard(game: GameId, limit: number, playerId: string | null): Promise<LeaderboardRow[]> {
     await this.ensureSchema();
     // Top `limit`, plus the caller's own row when it is further down.
     const rows = await this.query(
@@ -103,7 +107,7 @@ export class PgScoreStore implements ScoreStore {
          select player_id, display_name, best_score,
                 rank() over (order by best_score desc) as rank,
                 row_number() over (order by best_score desc, updated_at asc) as pos
-         from runner_scores
+         from ${GAMES[game].scoresTable}
        )
        select rank::int as rank, display_name, best_score, coalesce(player_id = $2, false) as is_me
        from ranked

@@ -497,12 +497,139 @@
   background: var(--tint);
 }
 
+/* ── Stack: the leaderboard (it takes the result card's place and shape) ──── */
+.of-stack__rank {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  padding: 0.125rem 0.75rem;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--of-accent) 14%, transparent);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.of-stack__rank span {
+  flex: 1 1 12rem;
+  padding: 0.375rem 0;
+}
+.of-board__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--of-ink);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.of-stack__rank .of-board__link {
+  min-height: 2.75rem;
+}
+.of-stack__card--board {
+  gap: 0.75rem;
+}
+.of-board__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+/* The rows are the part that gives way on a short stage; the account line stays put. */
+.of-board__rows {
+  flex: 1 1 auto;
+  min-height: 3rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.of-board__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.of-board__list li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0 0.625rem;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+}
+.of-board__list li + li {
+  box-shadow: 0 -1px 0 var(--of-rule);
+}
+.of-board__list li[data-me] {
+  background: color-mix(in oklab, var(--of-accent) 18%, transparent);
+  font-weight: 650;
+}
+.of-board__rank,
+.of-board__height {
+  font-family: var(--of-mono);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.of-board__rank {
+  color: var(--of-soft);
+}
+.of-board__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.of-board__you {
+  color: var(--of-soft);
+  font-weight: 400;
+}
+.of-board__account {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--of-rule);
+}
+.of-board__account .of-stack__text {
+  flex: 1 1 13rem;
+  font-size: 0.875rem;
+}
+/* don't touch / Google's button is an iframe with a light page inside: under a dark scheme the browser paints a white box behind it. */
+.of-board__google {
+  min-height: 44px;
+  color-scheme: light;
+}
+.of-board__google p {
+  color: var(--of-soft);
+  font-size: 0.875rem;
+}
+.of-board__alert {
+  flex: none;
+  color: color-mix(in oklab, #d4372c 78%, var(--of-ink));
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .of-stack__card {
     animation: of-stack-card 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   .of-stack__card--over {
     animation-delay: 0.25s;
+  }
+  .of-stack__card--board {
+    animation-delay: 0s;
   }
   @keyframes of-stack-card {
     from {
@@ -561,11 +688,26 @@
   .of-stack__height {
     display: none;
   }
+  /* One row whatever the count: "10/30" is wider than "9/30", and that once pushed the second pill
+     onto a row of its own. The pips are the part that gives way. */
+  .of-stack__hud {
+    flex-wrap: nowrap;
+  }
+  .of-stack__pill:first-child,
+  .of-stack__pips {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .of-stack__pill:last-child {
+    flex: none;
+  }
   .of-stack__pips {
     gap: 1px;
   }
   .of-stack__pips i {
+    flex: 0 1 3px;
     width: 3px;
+    min-width: 1px;
   }
   .of-stack__pips i[data-first] {
     margin-left: 3px;
@@ -609,12 +751,20 @@
   .of-stack[data-phase='over'] .of-stack__canvas {
     transform: translateY(-38%);
   }
+  .of-stack__card--board {
+    max-height: calc(100% - 4rem);
+  }
   .of-stack__card--over .of-stack__actions .of-btn {
     flex: 1 1 100%;
   }
   .of-stack__card--over .of-stack__actions .of-btn--primary ~ .of-btn {
     flex: 1 1 0;
     padding: 0 0.5rem;
+  }
+}
+@media (max-width: 22.5rem) {
+  .of-stack__pill:first-child b {
+    display: none;
   }
 }
 /* A phone on its side: two games side by side, and the cards keep to one half. */
@@ -654,6 +804,19 @@
     min-height: 44px;
     padding: 0 0.5rem;
     font-size: 0.875rem;
+  }
+  .of-stack__card--board {
+    gap: 0.5rem;
+  }
+  .of-board__list li {
+    min-height: 2rem;
+  }
+  .of-board__account {
+    padding-top: 0.5rem;
+  }
+  .of-board__account .of-stack__text {
+    font-size: 0.8125rem;
+    line-height: 1.4;
   }
   .of-stack__card--over .of-stack__actions .of-btn svg,
   .of-stack__lead,

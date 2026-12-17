@@ -150,6 +150,26 @@ describe('ScoreApi', () => {
     ]);
   });
 
+  it('names the game on every request for a board other than Roy Runner', async () => {
+    const f = fakeFetch({
+      'GET /api/session?game=stack': [200, { player: { firstName: 'Roy' }, best: 14 }],
+      'POST /api/session': [200, { player: { firstName: 'Roy' }, best: 14 }],
+      'POST /api/runs': [200, { best: 21 }],
+      'GET /api/leaderboard?limit=10&game=stack': [200, { rows: [{ rank: 1, name: 'Roy C.', score: 21, isMe: true }] }],
+    });
+    const api = new ScoreApi(f as unknown as typeof fetch, '/api', 'stack');
+    expect((await api.session()).best).toBe(14);
+    await api.signIn('tok');
+    await api.startRun();
+    await expect(api.submit(21)).resolves.toBe(21);
+    expect(await api.leaderboard()).toHaveLength(1);
+    expect(f.mock.calls.map(c => c[1]?.body).filter(Boolean)).toEqual([
+      JSON.stringify({ credential: 'tok', game: 'stack' }),
+      JSON.stringify({ action: 'start', game: 'stack' }),
+      JSON.stringify({ action: 'submit', score: 21, game: 'stack' }),
+    ]);
+  });
+
   it('signs out with DELETE', async () => {
     const f = fakeFetch({ 'DELETE /api/session': [200, { player: null, best: 0 }] });
     await new ScoreApi(f as unknown as typeof fetch).signOut();

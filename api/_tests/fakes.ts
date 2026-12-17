@@ -1,4 +1,5 @@
 import type { Deps } from '../_lib/deps.js';
+import type { GameId } from '../_lib/games.js';
 import type { LeaderboardRow, ScoreStore } from '../_lib/store.js';
 import { readServerConfig } from '../_lib/config.js';
 
@@ -11,40 +12,57 @@ export const config = readServerConfig({
   DATABASE_URL: 'postgres://fake',
 })!;
 
-/** In-memory ScoreStore with a settable clock, so run lengths are exact. */
+type Board = { runs: Map<string, number>; scores: Map<string, { name: string; best: number; at: number }> };
+
+/** In-memory ScoreStore with a settable clock, so run lengths are exact. One board per game. */
 export class MemoryStore implements ScoreStore {
   now = 0;
   fail = false;
-  readonly runs = new Map<string, number>();
-  readonly scores = new Map<string, { name: string; best: number; at: number }>();
+  private readonly boards = new Map<GameId, Board>();
+
+  /** A game's board, made on first use. */
+  board(game: GameId): Board {
+    let board = this.boards.get(game);
+    if (!board) this.boards.set(game, (board = { runs: new Map(), scores: new Map() }));
+    return board;
+  }
+  /** Roy Runner's board, as the first tests knew it. */
+  get runs() {
+    return this.board('runner').runs;
+  }
+  get scores() {
+    return this.board('runner').scores;
+  }
 
   private check() {
     if (this.fail) throw new Error('db down');
   }
-  async getBest(id: string) {
+  async getBest(game: GameId, id: string) {
     this.check();
-    return this.scores.get(id)?.best ?? 0;
+    return this.board(game).scores.get(id)?.best ?? 0;
   }
-  async startRun(id: string) {
+  async startRun(game: GameId, id: string) {
     this.check();
-    this.runs.set(id, this.now);
+    this.board(game).runs.set(id, this.now);
   }
-  async closeRun(id: string) {
+  async closeRun(game: GameId, id: string) {
     this.check();
-    const started = this.runs.get(id);
-    this.runs.delete(id);
+    const { runs } = this.board(game);
+    const started = runs.get(id);
+    runs.delete(id);
     return started === undefined ? null : this.now - started;
   }
-  async saveScore(id: string, name: string, score: number) {
+  async saveScore(game: GameId, id: string, name: string, score: number) {
     this.check();
-    const prev = this.scores.get(id);
+    const { scores } = this.board(game);
+    const prev = scores.get(id);
     const best = Math.max(prev?.best ?? 0, score);
-    this.scores.set(id, { name, best, at: prev && best === prev.best ? prev.at : this.now });
+    scores.set(id, { name, best, at: prev && best === prev.best ? prev.at : this.now });
     return best;
   }
-  async leaderboard(limit: number, me: string | null): Promise<LeaderboardRow[]> {
+  async leaderboard(game: GameId, limit: number, me: string | null): Promise<LeaderboardRow[]> {
     this.check();
-    const sorted = [...this.scores].sort((a, b) => b[1].best - a[1].best || a[1].at - b[1].at);
+    const sorted = [...this.board(game).scores].sort((a, b) => b[1].best - a[1].best || a[1].at - b[1].at);
     return sorted
       .map(([id, s], i) => ({ id, pos: i + 1, rank: sorted.findIndex(x => x[1].best === s.best) + 1, s }))
       .filter(r => r.pos <= limit || r.id === me)

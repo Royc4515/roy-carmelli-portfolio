@@ -34,6 +34,7 @@ export const Close = (p: P) => <Icon {...p}><path d="M6 6l12 12M18 6 6 18" /></I
 export const Sun = (p: P) => <Icon {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></Icon>;
 export const Moon = (p: P) => <Icon {...p}><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></Icon>;
 export const Search = (p: P) => <Icon {...p}><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></Icon>;
+export const Trophy = (p: P) => <Icon {...p}><path d="M8 4h8v5a4 4 0 0 1-8 0V4ZM8 6H4.5a3.5 3.5 0 0 0 3.6 3.5M16 6h3.5a3.5 3.5 0 0 1-3.6 3.5M12 13v4M8.5 20h7M10 17h4" /></Icon>;
 export const Play = (p: P) => <Icon {...p}><path d="M7 5.5v13l11-6.5-11-6.5Z" /></Icon>;
 export const Chat = (p: P) => <Icon {...p}><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-4.5 3.5V17H6a2 2 0 0 1-2-2V6Z" /></Icon>;
 /** A globe: a live site, as opposed to the GitHub mark for its source. */

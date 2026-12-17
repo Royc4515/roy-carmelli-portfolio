@@ -1,5 +1,6 @@
-/** The tallest tower built in this browser. Stack keeps its best locally; it has no server board yet. */
+/** The tallest tower built in this browser: the best of a signed-out player, and the menu card's figure. */
 export const STACK_BEST_KEY = 'roy-stack-best';
+/** Same ceiling as `MAX_STACK_HEIGHT` in api/_lib/scoring.ts (a test there fails if they drift). */
 const MAX_HEIGHT = 100_000;
 
 function storage(): Storage | undefined {

@@ -91,15 +91,30 @@ export class ScoreApiError extends Error {
 
 type Fetch = typeof fetch;
 
+/** The games with a board on the server; the names match `GAMES` in api/_lib/games.ts. */
+export type ScoreGame = 'runner' | 'stack';
+
 /**
- * Client for Roy Runner's scoreboard API (the Vercel functions in /api). The session lives in
- * an HttpOnly cookie the browser sends on its own, so nothing here touches tokens.
+ * Client for one game's scoreboard API (the Vercel functions in /api). The session lives in
+ * an HttpOnly cookie the browser sends on its own, so nothing here touches tokens. One sign-in
+ * covers every game; the bests, runs and boards are kept per game.
  */
 export class ScoreApi {
   constructor(
     private readonly fetchFn: Fetch = (...args) => fetch(...args),
     private readonly base = '/api',
+    private readonly game: ScoreGame = 'runner',
   ) {}
+
+  // Roy Runner sends no game at all (the server reads that as Roy Runner), so pages cached
+  // from before the other boards existed and this code make the same requests.
+  private get query(): string {
+    return this.game === 'runner' ? '' : `game=${this.game}`;
+  }
+
+  private body<T extends object>(body: T): T & { game?: ScoreGame } {
+    return this.game === 'runner' ? body : { ...body, game: this.game };
+  }
 
   private async call(path: string, init: { method?: string; body?: unknown } = {}): Promise<unknown> {
     const res = await this.fetchFn(`${this.base}${path}`, {
@@ -122,12 +137,12 @@ export class ScoreApi {
   }
 
   async session(): Promise<SessionState> {
-    return parseSession(await this.call('/session'));
+    return parseSession(await this.call(`/session${this.query && `?${this.query}`}`));
   }
 
   /** Exchanges a Google ID token (from the Sign in with Google button) for a session. */
   async signIn(credential: string): Promise<SessionState> {
-    return parseSession(await this.call('/session', { method: 'POST', body: { credential } }));
+    return parseSession(await this.call('/session', { method: 'POST', body: this.body({ credential }) }));
   }
 
   async signOut(): Promise<void> {
@@ -136,19 +151,19 @@ export class ScoreApi {
 
   /** Opens a run on the server; a later `submit` is checked against its start time. */
   async startRun(): Promise<void> {
-    await this.call('/runs', { method: 'POST', body: { action: 'start' } });
+    await this.call('/runs', { method: 'POST', body: this.body({ action: 'start' }) });
   }
 
   /** Closes the open run with `score`; resolves to the player's best afterwards. */
   async submit(score: number): Promise<number> {
     const valid = normalizeScore(score);
     if (valid === null) throw new RangeError(`Not a valid score: ${score}`);
-    const body = await this.call('/runs', { method: 'POST', body: { action: 'submit', score: valid } });
+    const body = await this.call('/runs', { method: 'POST', body: this.body({ action: 'submit', score: valid }) });
     return normalizeScore((body as { best?: unknown } | null)?.best) ?? valid;
   }
 
   async leaderboard(limit: number = LEADERBOARD_SIZE): Promise<LeaderboardEntry[]> {
-    const body = await this.call(`/leaderboard?limit=${limit}`);
+    const body = await this.call(`/leaderboard?limit=${limit}${this.query && `&${this.query}`}`);
     return parseLeaderboard((body as { rows?: unknown } | null)?.rows);
   }
 }

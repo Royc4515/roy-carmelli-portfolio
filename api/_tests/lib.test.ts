@@ -2,9 +2,12 @@
 import { describe, it, expect } from 'vitest';
 import { SignJWT, exportJWK, generateKeyPair, createLocalJWKSet } from 'jose';
 import { publicNames } from '../_lib/names.js';
-import { MAX_SCORE, POINTS_PER_SECOND, maxPlausibleScore, parseScore } from '../_lib/scoring.js';
+import { MAX_SCORE, MAX_STACK_HEIGHT, POINTS_PER_SECOND, maxPlausibleScore, maxPlausibleStackHeight } from '../_lib/scoring.js';
+import { GAMES, GAME_IDS, parseGame, parseGameScore } from '../_lib/games.js';
 import { verifyGoogleIdToken } from '../_lib/google.js';
 import { SCORE_CONFIG } from '../../src/components/MiniGame/config';
+import { CELL, StackGame } from '../../src/options/f/arcade/stack/stackGame';
+import { normalizeHeight } from '../../src/options/f/arcade/stack/best';
 import { CLIENT_ID } from './fakes.js';
 
 describe('publicNames', () => {
@@ -40,9 +43,78 @@ describe('scoring', () => {
   });
 
   it('parses only whole scores in range', () => {
-    expect(parseScore(0)).toBe(0);
-    expect(parseScore(MAX_SCORE)).toBe(MAX_SCORE);
-    for (const bad of [-1, MAX_SCORE + 1, 1.5, NaN, '5', null]) expect(parseScore(bad)).toBeNull();
+    expect(parseGameScore('runner', 0)).toBe(0);
+    expect(parseGameScore('runner', MAX_SCORE)).toBe(MAX_SCORE);
+    for (const bad of [-1, MAX_SCORE + 1, 1.5, NaN, '5', null]) expect(parseGameScore('runner', bad)).toBeNull();
+  });
+});
+
+describe('games', () => {
+  it('reads no name as Roy Runner and refuses names that are not games', () => {
+    expect(parseGame(undefined)).toBe('runner');
+    expect(parseGame(null)).toBe('runner');
+    expect(parseGame('stack')).toBe('stack');
+    for (const bad of ['', 'Stack', 'runner_scores; drop table x', 'constructor', '__proto__', 7, {}]) expect(parseGame(bad)).toBeNull();
+  });
+
+  it('gives every game its own tables, with plain names that are safe to place in SQL', () => {
+    const tables = GAME_IDS.flatMap(id => [GAMES[id].scoresTable, GAMES[id].runsTable]);
+    expect(new Set(tables).size).toBe(tables.length);
+    for (const table of tables) expect(table).toMatch(/^[a-z][a-z0-9_]*$/);
+  });
+
+  it('holds each game to its own ceiling', () => {
+    expect(parseGameScore('stack', MAX_STACK_HEIGHT)).toBe(MAX_STACK_HEIGHT);
+    expect(parseGameScore('stack', MAX_STACK_HEIGHT + 1)).toBeNull();
+    expect(parseGameScore('runner', MAX_STACK_HEIGHT + 1)).toBe(MAX_STACK_HEIGHT + 1);
+  });
+});
+
+describe('Stack scoring', () => {
+  it('keeps the same ceiling as the browser', () => {
+    expect(normalizeHeight(MAX_STACK_HEIGHT)).toBe(MAX_STACK_HEIGHT);
+    expect(normalizeHeight(MAX_STACK_HEIGHT + 1)).toBeNull();
+  });
+
+  it('allows a few blocks at once and nothing for a bad clock', () => {
+    expect(maxPlausibleStackHeight(0)).toBe(10);
+    expect(maxPlausibleStackHeight(30)).toBe(70);
+    expect(maxPlausibleStackHeight(-1)).toBe(0);
+    expect(maxPlausibleStackHeight(NaN)).toBe(0);
+  });
+
+  const STEP = 1 / 240;
+  /** Plays the real rules with `shouldDrop` deciding each frame; calls `placed` with the game clock after every block. */
+  function play(shouldDrop: (game: StackGame, before: number) => boolean, blocks: number, placed: (game: StackGame, seconds: number) => void) {
+    const game = new StackGame(30);
+    let seconds = 0;
+    while (!game.over && game.level < blocks && seconds < 3600) {
+      const before = game.offset;
+      game.step(STEP);
+      seconds += STEP;
+      if (game.moving && shouldDrop(game, before)) {
+        const level = game.level;
+        game.drop();
+        if (game.level > level) placed(game, seconds);
+      }
+    }
+    return game;
+  }
+
+  // The server must never refuse a tower that the game really let someone build.
+  it('never refuses a flawless player, however long they go on', () => {
+    const game = play((g, before) => before < 0 && g.offset >= 0, 400, (g, seconds) => {
+      expect(g.level).toBeLessThanOrEqual(maxPlausibleStackHeight(seconds));
+    });
+    expect(game.level).toBe(400);
+  });
+
+  it('never refuses the fastest drops the rules accept', () => {
+    // As soon as any of the block would land: the quickest way up, until the block is cut to nothing.
+    const game = play(g => Math.abs(g.offset) <= (g.moving!.axis === 'x' ? g.top.w : g.top.d) - CELL, 400, (g, seconds) => {
+      expect(g.level).toBeLessThanOrEqual(maxPlausibleStackHeight(seconds));
+    });
+    expect(game.level).toBeGreaterThan(0);
   });
 });
 

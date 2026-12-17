@@ -7,11 +7,13 @@ import { bio } from '../../../shared/content';
 
 // The picture needs WebGL2, which jsdom lacks. The rules, the input and the cards are real.
 vi.mock('./renderer', () => ({ CubeRenderer: { create: () => ({}) } }));
+const viewSpy = vi.hoisted(() => ({ say: vi.fn(), setMarks: vi.fn() }));
 vi.mock('./view', () => ({
   StackView: class {
     restart() {}
     setCheer() {}
-    say() {}
+    say = viewSpy.say;
+    setMarks = viewSpy.setMarks;
     landed() {}
     missed() {}
     tick() {}
@@ -20,6 +22,48 @@ vi.mock('./view', () => ({
     dispose() {}
   },
 }));
+
+// No Google client ID in tests, as in a build without the scoreboard; the board tests switch it on.
+const board = vi.hoisted(() => ({ enabled: false }));
+vi.mock('../../../../lib/scoreboardConfig', () => ({ isScoreboardConfigured: () => board.enabled, googleClientId: () => 'test-client' }));
+// Google's script draws the real button; here a plain one hands over a token.
+vi.mock('../../../../components/MiniGame/GoogleSignInButton', () => ({
+  default: ({ onCredential }: { onCredential: (credential: string) => void }) => (
+    <button type="button" onClick={() => onCredential('token')}>Sign in with Google</button>
+  ),
+}));
+
+interface FakeServer {
+  player: { firstName: string } | null;
+  best: number;
+  rows: { rank: number; name: string; score: number; isMe: boolean }[];
+  calls: { method: string; url: string; body: unknown }[];
+}
+
+/** Stands in for /api: answers from `server` and records every request. */
+function serve(server: FakeServer) {
+  const json = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body }) as Response;
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
+    const method = init.method ?? 'GET';
+    const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
+    server.calls.push({ method, url, body });
+    if (url.startsWith('/api/leaderboard')) return json({ rows: server.rows });
+    if (url.startsWith('/api/session')) {
+      if (method === 'POST') server.player = { firstName: 'Roy' };
+      return json({ player: server.player, best: server.best });
+    }
+    if (url.startsWith('/api/runs')) {
+      if (body.action === 'submit') server.best = Math.max(server.best, body.score);
+      return json(body.action === 'submit' ? { best: server.best } : {});
+    }
+    return json({ error: 'not_found' }, 404);
+  }));
+}
+
+/** Lets the hook's pending requests settle. */
+const settle = () => act(async () => {
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+});
 
 const FRAME = 16;
 /** Runs the game's frame loop for about `ms` of its own time. */
@@ -39,13 +83,23 @@ function placeFirstBlock() {
   space();
 }
 
+/** The second block: 0.28s to arrive, then 1.05s to the middle at level 1's speed. */
+function placeNextBlock() {
+  run(1330);
+  space();
+}
+
 describe('StackGame', () => {
   beforeEach(() => {
     localStorage.clear();
+    board.enabled = false;
+    viewSpy.say.mockClear();
+    viewSpy.setMarks.mockClear();
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] });
   });
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     localStorage.clear();
   });
 
@@ -143,5 +197,144 @@ describe('StackGame', () => {
     expect(sound.getAttribute('aria-pressed')).not.toBe(before);
     fireEvent.keyDown(window, { code: 'KeyM' });
     expect(sound.getAttribute('aria-pressed')).toBe(before);
+  });
+  it('without a scoreboard in the build: no leaderboard, no request, the best stays on this device', () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<StackGame onSeeWork={() => {}} />);
+    expect(screen.queryByRole('button', { name: /leaderboard/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    placeFirstBlock();
+    missOnce();
+    missOnce();
+    missOnce();
+    expect(screen.queryByRole('button', { name: /leaderboard/i })).not.toBeInTheDocument();
+    expect(localStorage.getItem(STACK_BEST_KEY)).toBe('1');
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  describe('with the scoreboard', () => {
+    const rivals = [
+      { rank: 1, name: 'Dana K.', score: 12, isMe: false },
+      { rank: 2, name: 'Omer L.', score: 1, isMe: false },
+    ];
+    const signedOut = (): FakeServer => ({ player: null, best: 0, rows: rivals, calls: [] });
+
+    beforeEach(() => {
+      board.enabled = true;
+    });
+
+    it('opens the leaderboard from the start card; Space does not start a game behind it and Esc goes back', async () => {
+      serve(signedOut());
+      render(<StackGame onSeeWork={() => {}} />);
+      await settle();
+      const open = screen.getByRole('button', { name: /leaderboard/i });
+      fireEvent.click(open);
+      await settle();
+      expect(screen.getByRole('heading', { name: 'Leaderboard' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /back/i })).toHaveFocus();
+      const rows = screen.getAllByRole('listitem');
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toHaveTextContent('1Dana K.12 high');
+      expect(screen.getByText(/only your first name and last initial are shown/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /privacy/i })).toHaveAttribute('href', '/privacy.html');
+
+      space();
+      fireEvent.pointerDown(stage(), { pointerType: 'touch' });
+      expect(stage()).toHaveAttribute('data-phase', 'demo');
+
+      const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      act(() => void window.dispatchEvent(esc));
+      // Cancelled: the arcade's <dialog> must stay open; only the board closes.
+      expect(esc.defaultPrevented).toBe(true);
+      expect(screen.queryByRole('heading', { name: 'Leaderboard' })).not.toBeInTheDocument();
+      run(FRAME);
+      expect(screen.getByRole('button', { name: /leaderboard/i })).toHaveFocus();
+    });
+
+    it('signed out: a tower is not sent anywhere, and the result says where it would have placed', async () => {
+      const server = signedOut();
+      serve(server);
+      render(<StackGame onSeeWork={() => {}} />);
+      await settle();
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+      // The other players' heights are handed to the scene when the run starts.
+      expect(viewSpy.setMarks).toHaveBeenLastCalledWith([
+        { label: 'Omer L.', height: 1, own: false },
+        { label: 'Dana K.', height: 12, own: false },
+      ]);
+      placeFirstBlock();
+      missOnce();
+      missOnce();
+      missOnce();
+      await settle();
+      expect(screen.getByText('This tower would be #3. Sign in before your next game to save it.')).toBeInTheDocument(); // a tie with Omer goes to Omer, who was there first
+      expect(server.calls.filter(c => c.url.startsWith('/api/runs'))).toEqual([]);
+    });
+
+    it('signed in: opens a Stack run, saves the height, and reports the place', async () => {
+      const server: FakeServer = { player: { firstName: 'Roy' }, best: 0, rows: rivals, calls: [] };
+      serve(server);
+      render(<StackGame onSeeWork={() => {}} />);
+      await settle();
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+      await settle();
+      placeFirstBlock();
+      placeNextBlock();
+      // Two blocks high: one more than Omer's tower.
+      // The name is wrapped in bidi isolates, so a Hebrew name cannot reorder the words around it.
+      expect(viewSpy.say).toHaveBeenCalledWith({ text: 'Passed \u2068Omer L.\u2069', tone: 'good' });
+      server.rows = [rivals[0], { rank: 2, name: 'Roy C.', score: 2, isMe: true }, { ...rivals[1], rank: 3 }];
+      missOnce();
+      missOnce();
+      missOnce();
+      await settle();
+      const runs = server.calls.filter(c => c.url.startsWith('/api/runs')).map(c => c.body);
+      expect(runs).toEqual([{ action: 'start', game: 'stack' }, { action: 'submit', score: 2, game: 'stack' }]);
+      expect(screen.getByText('Your best is #2 on the leaderboard.')).toBeInTheDocument();
+      expect(screen.getByText('New best')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /leaderboard/i }));
+      await settle();
+      expect(screen.getByText(/signed in as/i)).toHaveTextContent('Signed in as Roy. Your best: 2 high.');
+      expect(screen.getByText('(you)', { exact: false }).closest('li')).toHaveAttribute('aria-current', 'true');
+      fireEvent.click(screen.getByRole('button', { name: /back/i }));
+      expect(screen.getByRole('heading', { name: /2 blocks high\./i })).toBeInTheDocument();
+    });
+
+    it('signs in from the board, asking for the Stack best', async () => {
+      const server = signedOut();
+      server.best = 7;
+      serve(server);
+      render(<StackGame onSeeWork={() => {}} />);
+      await settle();
+      fireEvent.click(screen.getByRole('button', { name: /leaderboard/i }));
+      await settle();
+      fireEvent.click(screen.getByRole('button', { name: /sign in with google/i }));
+      await settle();
+      expect(server.calls.find(c => c.method === 'POST' && c.url === '/api/session')?.body).toEqual({ credential: 'token', game: 'stack' });
+      expect(screen.getByText(/signed in as/i)).toHaveTextContent('Your best: 7 high.');
+      expect(screen.getByRole('button', { name: /sign out/i })).toBeInTheDocument();
+    });
+
+    it('says so when the tower could not be saved', async () => {
+      const server: FakeServer = { player: { firstName: 'Roy' }, best: 0, rows: [], calls: [] };
+      serve(server);
+      const answer = vi.mocked(fetch).getMockImplementation()!;
+      vi.mocked(fetch).mockImplementation(async (url, init) =>
+        String(url).startsWith('/api/runs') ? ({ ok: false, status: 500, json: async () => ({ error: 'server_error' }) }) as Response : answer(url, init));
+      render(<StackGame onSeeWork={() => {}} />);
+      await settle();
+      fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+      await settle();
+      placeFirstBlock();
+      missOnce();
+      missOnce();
+      missOnce();
+      await settle();
+      expect(screen.getByText('This tower was not saved online.')).toBeInTheDocument();
+      // The height is still kept on this device.
+      expect(localStorage.getItem(STACK_BEST_KEY)).toBe('1');
+    });
   });
 });

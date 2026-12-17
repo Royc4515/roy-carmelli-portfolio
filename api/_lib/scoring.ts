@@ -18,8 +18,26 @@ export function maxPlausibleScore(elapsedSeconds: number): number {
   return Math.floor(elapsedSeconds * POINTS_PER_SECOND * 1.05) + 3 * POINTS_PER_SECOND;
 }
 
-/** A whole score in 0..MAX_SCORE, or `null`. */
-export function parseScore(raw: unknown): number | null {
-  if (typeof raw !== 'number' || !Number.isInteger(raw)) return null;
-  return raw >= 0 && raw <= MAX_SCORE ? raw : null;
+/** Stack's ceiling: the same as the client keeps for its local best (src/options/f/arcade/stack/best.ts). */
+export const MAX_STACK_HEIGHT = 100_000;
+
+/**
+ * No Stack tower grows faster than this many blocks a second. A new block takes 0.28s to
+ * arrive, then has to slide over the tower: a drop on the centre at the top slide speed comes
+ * to about 1.3 blocks a second, and dropping earlier cuts the block down until it misses.
+ * api/_tests/lib.test.ts plays the real rules as fast as they allow and fails if this is too low.
+ */
+export const STACK_BLOCKS_PER_SECOND = 2;
+
+/**
+ * Blocks allowed before the clock counts. The run is stamped when the start request reaches the
+ * database, and the first request of a day can wait seconds for the idle database to wake: an
+ * honest tower built meanwhile must not be refused. Ten blocks is no place on the board.
+ */
+const STACK_SLACK_BLOCKS = 10;
+
+/** The tallest tower a run of `elapsedSeconds` can honestly hold. */
+export function maxPlausibleStackHeight(elapsedSeconds: number): number {
+  if (!Number.isFinite(elapsedSeconds) || elapsedSeconds < 0) return 0;
+  return Math.floor(elapsedSeconds * STACK_BLOCKS_PER_SECOND) + STACK_SLACK_BLOCKS;
 }

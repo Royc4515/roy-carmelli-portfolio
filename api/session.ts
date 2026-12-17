@@ -1,16 +1,19 @@
 import { defaultDeps, type Deps } from './_lib/deps.js';
+import { parseGame } from './_lib/games.js';
 import { errors, isSameOriginWrite, json, readJsonObject } from './_lib/http.js';
 import { publicNames } from './_lib/names.js';
 import { clearSessionCookie, createSessionCookie, readSession } from './_lib/session.js';
 
-/** GET /api/session: who is signed in, and their best (0 when signed out). */
+/** GET /api/session?game=stack: who is signed in, and their best in that game (Roy Runner with no `game`; 0 when signed out). */
 export async function handleGetSession(request: Request, deps: Deps): Promise<Response> {
   const { config } = deps;
   if (!config) return errors.notConfigured();
+  const game = parseGame(new URL(request.url).searchParams.get('game'));
+  if (!game) return errors.badRequest('unknown_game');
   const session = await readSession(request, config.sessionSecret);
   if (!session) return json({ player: null, best: 0 });
   try {
-    const best = await deps.store(config).getBest(session.playerId);
+    const best = await deps.store(config).getBest(game, session.playerId);
     return json({ player: { firstName: session.firstName }, best });
   } catch {
     // The database being down shouldn't sign anyone out.
@@ -18,7 +21,7 @@ export async function handleGetSession(request: Request, deps: Deps): Promise<Re
   }
 }
 
-/** POST /api/session { credential }: exchanges a Google ID token for our session cookie. */
+/** POST /api/session { credential, game? }: exchanges a Google ID token for our session cookie; `best` is for `game`. */
 export async function handleSignIn(request: Request, deps: Deps): Promise<Response> {
   const { config } = deps;
   if (!config) return errors.notConfigured();
@@ -26,6 +29,8 @@ export async function handleSignIn(request: Request, deps: Deps): Promise<Respon
   const body = await readJsonObject(request);
   const credential = body?.credential;
   if (typeof credential !== 'string' || !credential || credential.length > 4096) return errors.badRequest();
+  const game = parseGame(body?.game);
+  if (!game) return errors.badRequest('unknown_game');
 
   const identity = await deps.verifyGoogle(credential, config.googleClientId);
   if (!identity) return errors.unauthorized();
@@ -35,7 +40,7 @@ export async function handleSignIn(request: Request, deps: Deps): Promise<Respon
   const cookie = await createSessionCookie(session, config.sessionSecret);
   let best = 0;
   try {
-    best = await deps.store(config).getBest(session.playerId);
+    best = await deps.store(config).getBest(game, session.playerId);
   } catch {
     /* signed in all the same */
   }

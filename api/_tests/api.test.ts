@@ -165,6 +165,75 @@ describe('/api/runs', () => {
   });
 });
 
+describe('Stack board (game: "stack")', () => {
+  const run = (cookie: string, body: unknown, d: ReturnType<typeof deps>) =>
+    handleRuns(req('/api/runs', { method: 'POST', body, cookie }), d);
+
+  it('saves a tower to its own board and leaves Roy Runner alone', async () => {
+    const store = new MemoryStore();
+    const d = deps(store);
+    const { cookie } = await signIn(d);
+    await run(cookie, { action: 'start', game: 'stack' }, d);
+    store.now = 30; // 30 s: up to 70 blocks are plausible
+    const res = await run(cookie, { action: 'submit', game: 'stack', score: 24 }, d);
+    expect(await res.json()).toEqual({ best: 24 });
+    expect(store.board('stack').scores.get('google:42')).toMatchObject({ name: 'Roy C.', best: 24 });
+    expect(store.scores.size).toBe(0);
+
+    const stack = await (await handleLeaderboard(req('/api/leaderboard?game=stack', { cookie }), d)).json();
+    expect(stack.rows).toEqual([{ rank: 1, name: 'Roy C.', score: 24, isMe: true }]);
+    const runner = await (await handleLeaderboard(req('/api/leaderboard', { cookie }), d)).json();
+    expect(runner.rows).toEqual([]);
+    const session = await (await handleGetSession(req('/api/session?game=stack', { cookie }), d)).json();
+    expect(session).toEqual({ player: { firstName: 'Roy' }, best: 24 });
+    expect(await (await handleGetSession(req('/api/session', { cookie }), d)).json()).toEqual({ player: { firstName: 'Roy' }, best: 0 });
+  });
+
+  it('keeps each game\'s open run apart: a Stack submit cannot close a Roy Runner run', async () => {
+    const store = new MemoryStore();
+    const d = deps(store);
+    const { cookie } = await signIn(d);
+    await run(cookie, { action: 'start' }, d);
+    store.now = 600;
+    expect((await run(cookie, { action: 'submit', game: 'stack', score: 10 }, d)).status).toBe(409);
+    expect(store.runs.size).toBe(1);
+  });
+
+  it('rejects a tower taller than the clock allows, and one past the ceiling', async () => {
+    const store = new MemoryStore();
+    const d = deps(store);
+    const { cookie } = await signIn(d);
+    await run(cookie, { action: 'start', game: 'stack' }, d);
+    store.now = 10; // 30 blocks at most
+    const res = await run(cookie, { action: 'submit', game: 'stack', score: 31 }, d);
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ error: 'implausible_score' });
+    expect(store.board('stack').scores.size).toBe(0);
+    await run(cookie, { action: 'start', game: 'stack' }, d);
+    expect((await run(cookie, { action: 'submit', game: 'stack', score: 100_001 }, d)).status).toBe(422);
+  });
+
+  it('returns the Stack best on sign-in when asked for it', async () => {
+    const store = new MemoryStore();
+    store.board('stack').scores.set('google:42', { name: 'Roy C.', best: 31, at: 0 });
+    const res = await handleSignIn(req('/api/session', { method: 'POST', body: { credential: 'good-token', game: 'stack' } }), deps(store));
+    expect(await res.json()).toEqual({ player: { firstName: 'Roy' }, best: 31 });
+  });
+
+  it('refuses a game it does not know on every endpoint, before touching the database', async () => {
+    const store = new MemoryStore();
+    const d = deps(store);
+    const { cookie } = await signIn(d);
+    store.fail = true; // any database call would answer 500
+    expect((await run(cookie, { action: 'start', game: 'chess' }, d)).status).toBe(400);
+    expect((await run(cookie, { action: 'start', game: 7 }, d)).status).toBe(400);
+    expect((await handleLeaderboard(req('/api/leaderboard?game=runner_scores'), d)).status).toBe(400);
+    expect((await handleGetSession(req('/api/session?game=x', { cookie }), d)).status).toBe(400);
+    const signInRes = await handleSignIn(req('/api/session', { method: 'POST', body: { credential: 'good-token', game: 'x' } }), d);
+    expect(signInRes.status).toBe(400);
+  });
+});
+
 describe('/api/leaderboard', () => {
   function seeded() {
     const store = new MemoryStore();
@@ -196,7 +265,7 @@ describe('/api/leaderboard', () => {
     const store = seeded();
     const seen: number[] = [];
     const spy = deps(store, {
-      store: () => ({ ...store, leaderboard: async (limit: number) => (seen.push(limit), []) }) as unknown as MemoryStore,
+      store: () => ({ leaderboard: async (_game: string, limit: number) => (seen.push(limit), []) }) as unknown as MemoryStore,
     });
     for (const q of ['?limit=0', '?limit=9999', '?limit=abc', '?limit=2.5', '']) {
       await handleLeaderboard(req(`/api/leaderboard${q}`), spy);

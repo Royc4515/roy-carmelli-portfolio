@@ -1,6 +1,6 @@
-# Roy Runner scoreboard - setup
+# Game scoreboards (Roy Runner, Stack) - setup
 
-Google sign-in, a saved personal best per player and a public top 10. Everything runs on
+Google sign-in, a saved personal best per player and a public top 10, one board per game. Everything runs on
 Vercel: three Vercel Functions in `api/` and a Neon Postgres store from the Vercel
 Marketplace. With no env vars the feature switches itself off and the game keeps a personal
 best in `localStorage` only, so previews and forks need nothing.
@@ -15,18 +15,28 @@ best in `localStorage` only, so previews and forks need nothing.
 - **Runs:** `POST /api/runs {action:"start"}` stamps the run start with the database clock;
   `{action:"submit", score}` closes it and rejects a score higher than the elapsed time allows
   (8 points/s, plus 5% and 3s of slack). One submit per run, so replays fail.
+- **Games:** every endpoint takes an optional `game` (`?game=stack` on GET, `"game":"stack"` in
+  a POST body). Left out, it means Roy Runner, so the requests Roy Runner sends never changed.
+  The games are the `GAMES` registry in `api/_lib/games.ts`: each has its own two tables, its
+  own ceiling and its own time check, and a name that is not in it is answered 400
+  `unknown_game` before any query (table names only ever come from the registry). Stack's
+  score is the tower's height in blocks; its check allows 2 blocks/s plus 10 blocks
+  (`maxPlausibleStackHeight`), and a test plays the real rules flat out to prove an honest
+  tower is never refused. One session cookie covers every game.
 - **Board:** `GET /api/leaderboard` returns the top 10 plus the caller's own row. Names are
   "First L." with invisible and bidi-override characters stripped. Stored per player: the
   Google account id (`sub`, as the row key, never returned), the "First L." name and the best
-  score. No e-mail or avatar is stored. `public/privacy.html` says exactly this; keep the two in
+  score in each game. No e-mail or avatar is stored. `public/privacy.html` says exactly this; keep the two in
   sync.
 - **Writes** must come from the site's own origin (checked on every POST/DELETE) and be JSON.
 - **Schema:** created by the API on its first request (`create table if not exists`), so
-  there is no migration to run by hand. See `api/_lib/store.ts`.
+  there is no migration to run by hand, also when a game is added: `runner_scores` and
+  `runner_runs`, `stack_scores` and `stack_runs`. See `api/_lib/store.ts`.
 - **Limits:** a browser game cannot be made cheat-proof. The time check stops forged scores
   sent straight to the API (a fake 999999 would need ~35 hours), not a patched client that
   plays slowly. To remove a row, in Neon's SQL editor:
-  `delete from runner_scores where display_name = '...';`
+  `delete from runner_scores where display_name = '...';` (and the same on `stack_scores`).
+  A deletion request covers the player's rows in every game's tables.
 
 ## One-time setup
 

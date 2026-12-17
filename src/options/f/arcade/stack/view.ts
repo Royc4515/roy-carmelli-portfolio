@@ -2,7 +2,8 @@ import { buildCloud, buildIsland, buildTree, mulberry, samplePalette, spriteVoxe
 import { CubeRenderer, lookAt, multiply, perspective, projector, transform, type Model, type V3 } from './renderer';
 import { hourAt, NIGHTFALL, skyAt, START_HOUR } from './sky';
 import { groupTint, type StackSkill } from './skills';
-import { BLOCK_H, CELL, type Block, type StackGame } from './stackGame';
+import { isolate, type HeightMark } from './board';
+import { BASE_SIZE, BLOCK_H, CELL, type Block, type StackGame } from './stackGame';
 
 /**
  * Draws a `StackGame`: the voxel scene on the WebGL canvas and, on a 2D canvas over it, what
@@ -26,6 +27,10 @@ const INK = 'rgba(15, 27, 51, 0.88)';
 const FONT = "'Bricolage Grotesque Variable', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif";
 /** Blocks this far below the camera's target are off screen: their GPU models are released. */
 const KEEP_BELOW = 900;
+/** Height marks drawn at once: the nearest ones above the tower. More would crowd a phone. */
+const MARKS_SHOWN = 3;
+/** Between a mark's ring and its label. */
+const MARK_GAP = 8;
 
 export interface Note {
   text: string;
@@ -103,6 +108,7 @@ export class StackView {
   private cheer = false;
   private pops = new Map<number, number>();
   private note: (Note & { age: number }) | null = null;
+  private marks: readonly HeightMark[] = [];
   private skyCss = '';
   private disposed = false;
 
@@ -172,6 +178,11 @@ export class StackView {
   /** A short line over the tower. */
   say(note: Note): void {
     this.note = { ...note, age: 0 };
+  }
+
+  /** Heights to chase, lowest first (see `heightMarks`); an empty list draws none. */
+  setMarks(marks: readonly HeightMark[]): void {
+    this.marks = marks;
   }
 
   /** A block has just landed: Roy hops, the block settles, a perfect drop flashes. */
@@ -331,6 +342,7 @@ export class StackView {
       ctx.fillText(label, b.w / 2, BLOCK_H / 2 + 0.5, b.w - 8);
       ctx.restore();
     }
+    this.drawMarks(ctx, game, project, height);
     if (this.flash > 0) {
       ctx.fillStyle = `rgba(255, 255, 255, ${this.flash * 0.35})`;
       ctx.fillRect(0, 0, width, height);
@@ -354,6 +366,58 @@ export class StackView {
       ctx.fillStyle = note.tone === 'good' ? '#0b6b3a' : note.tone === 'bad' ? '#c2362a' : '#0f1b33';
       ctx.fillText(note.text, x, y + 0.5);
       ctx.globalAlpha = 1;
+    }
+  }
+
+  /**
+   * Other players' bests (and the visitor's own) as dashed outlines of the tower's footprint, each
+   * at the height where the tower ties it: a ring to build up through. Only the nearest few above
+   * the tower are shown, and a label that does not fit a narrow stage falls back to the bare
+   * height, then to nothing.
+   */
+  private drawMarks(ctx: CanvasRenderingContext2D, game: StackGame, project: (x: number, y: number, z: number) => [number, number], height: number): void {
+    const half = BASE_SIZE / 2;
+    let shown = 0;
+    for (const mark of this.marks) {
+      if (mark.height < game.level) continue; // already passed
+      if (shown >= MARKS_SHOWN) break;
+      const y = (mark.height + 1) * BLOCK_H; // the top face of block number `height`
+      // Left, front, right, back: the footprint's corners as this camera sees them.
+      const ring = [project(-half, y, half), project(half, y, half), project(half, y, -half), project(-half, y, -half)];
+      const [left, top] = ring[0];
+      if (top < 64) break; // under the HUD: this one and every higher one are still off screen
+      if (top > height - 12) continue;
+      shown++;
+      const colour = mark.own ? '#ffd166' : '#ffffff';
+      ctx.save();
+      ctx.setLineDash([6, 5]);
+      ctx.lineJoin = 'round';
+      // A dark line under a light one: the sky behind runs from noon to night.
+      for (const [stroke, width] of [['rgba(10, 16, 32, 0.4)', 3.5], [colour, 1.75]] as const) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ring.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.font = `700 11.5px ${FONT}`;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      const room = left - MARK_GAP - 6;
+      const text = [`${isolate(mark.label)} · ${mark.height}`, String(mark.height)].find(t => ctx.measureText(t).width + 16 <= room);
+      if (text) {
+        const w = ctx.measureText(text).width + 16, x = left - MARK_GAP - w;
+        ctx.fillStyle = 'rgba(10, 16, 32, 0.7)';
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(x, top - 10, w, 20, 10);
+        else ctx.rect(x, top - 10, w, 20);
+        ctx.fill();
+        ctx.fillStyle = colour;
+        ctx.fillText(text, x + 8, top + 0.5);
+      }
+      ctx.restore();
     }
   }
 
