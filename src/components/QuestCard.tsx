@@ -49,7 +49,7 @@ export const QUEST_SCREENSHOTS: Readonly<Record<string, QuestScreenshot>> = {
     sizes: '(min-width: 1024px) 540px, (min-width: 768px) 50vw, calc(100vw - 80px)',
     width: 1280,
     height: 720,
-    alt: 'Leet-For-Berger problem map: 26 topics and 225 problems laid out in six tiers, from Arrays & Hashing to Advanced Graphs, with the next problem on the learning path.',
+    alt: 'Leet-For-Berger problem map: 26 topics and 262 problems laid out in six tiers, from Arrays & Hashing to Advanced Graphs, with the next problem on the learning path.',
   },
 };
 

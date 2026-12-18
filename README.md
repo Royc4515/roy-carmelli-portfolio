@@ -2,17 +2,19 @@
 
 Live: https://roy-carmelli-portfolio.vercel.app/
 
-Personal portfolio for a CS & Neuroscience student at Bar-Ilan University, built as the title screen and pause menu of a small pixel RPG. Built from scratch in TypeScript + React + Vite + Tailwind + Framer Motion. Press start and the title screen becomes Roy Runner, an endless runner on a small canvas engine built for this site: a game-state machine, a 7-state player animation machine, AABB collision and a speed that keeps climbing. Day/night theme with system preference detection.
+Personal portfolio for a CS & Neuroscience student at Bar-Ilan University, built from scratch in TypeScript + React + Vite. The live page is **Voxel Roy**: a small voxel world drawn with a hand-written WebGL2 renderer (no 3D library), under a live sky that follows the visitor's local time, weather and the Hebrew calendar, with the projects, about, skills, resume and contact in glass panels over it. It is prerendered at build time, so search engines and AI crawlers read the full page without JavaScript.
 
-**Pixel Roy** is an AI chat in the corner that answers as Roy, only from this site, his public GitHub and his LinkedIn. A Vercel Function (`api/chat.ts`) runs each question through a daily per-visitor cap, Prompt Guard and BM25 retrieval, then a Groq model with a fallback chain, then output checks (personal details, link allowlist, wording rules). Free tier only, nothing stored. Setup and safety: [`docs/chat/SETUP.md`](docs/chat/SETUP.md).
+**Pixel Roy** is an AI chat that answers as Roy, only from this site, his public GitHub and his LinkedIn. A Vercel Function (`api/chat.ts`) runs each question through a daily per-visitor cap, Prompt Guard and BM25 retrieval, then a Groq model with a fallback chain, then output checks (personal details, link allowlist, wording rules). Free tier only, nothing stored. Setup and safety: [`docs/chat/SETUP.md`](docs/chat/SETUP.md).
 
-The page is a map of five zones: Projects (quest cards), About (character sheet), Skills (equipment screen with "used in" tooltips), Resume and Contact (save point). On desktop the nav doubles as a mini-map of those zones.
+**The arcade.** "Play a game" opens a shelf of three small games, all built for this site:
 
-The game ("Roy Runner") is playable on **desktop** and **mobile**:
+- **Stack:** a one-button voxel game where every block is one of Roy's skills. Its own instanced-cube WebGL2 renderer, pure and tested rules, and a public leaderboard.
+- **Roy Runner DX:** a pixel endless runner on a small canvas engine: double jump, dive, hearts, combos, missions, power-ups and three zones. A seeded bot plays whole runs in the tests, so a course change that makes a pattern unfair fails a test.
+- **Roy's Island:** a one-minute walk around a voxel island whose six places open the page's real sections.
 
-- **Desktop:** Space / ↑ / W / click to jump, ↓ / S to slide, Esc to quit.
-- **Leaderboard:** sign in with Google to save a personal best and join a public top 10. Vercel Functions (`api/`) verify the Google token, keep a signed session cookie and check every score against the run's real duration; scores live in Neon Postgres. Signed out, the best is kept on the device. Setup: [`docs/leaderboard/SETUP.md`](docs/leaderboard/SETUP.md).
-- **Phone (landscape):** on-screen **JUMP** / **SLIDE** buttons, tap anywhere to start/restart, and a **fullscreen** toggle (with larger controls in fullscreen). Portrait shows a "rotate your phone" prompt. Device detection uses a `(pointer: coarse)` + orientation hook so desktop behaviour is untouched.
+Sound is synthesised with Web Audio (no audio files). The leaderboards sit behind Google sign-in: Vercel Functions (`api/`) verify the Google token, keep a signed session cookie and check every score against the run's real duration; scores live in Neon Postgres. Signed out, the best is kept on the device. Setup: [`docs/leaderboard/SETUP.md`](docs/leaderboard/SETUP.md).
+
+**Also here:** [`/eeg`](https://roy-carmelli-portfolio.vercel.app/eeg), the project page for EEG Tug of War (a team project) with a browser version of the game, and [`/?classic`](https://roy-carmelli-portfolio.vercel.app/?classic), the earlier pixel-RPG version of the site, kept as it was. The design system and pixel art notes below describe that classic site.
 
 ## Stack
 
@@ -20,10 +22,11 @@ The game ("Roy Runner") is playable on **desktop** and **mobile**:
 - Tailwind CSS v4 (Vite plugin), design tokens in `@theme`
 - Framer Motion via `LazyMotion` + `m` (reveals and scene transitions only)
 - Vitest + Testing Library
-- Vercel Functions (`api/`, Web-standard handlers) + Neon Postgres for the game's leaderboard and the chat's rate limit
+- Raw WebGL2 for the voxel scenes (the live page, Stack, Roy's Island), 2D canvas for Roy Runner DX
+- Vercel Functions (`api/`, Web-standard handlers) + Neon Postgres for the games' leaderboards and the chat's rate limit
 - Groq (free tier) for Pixel Roy's models and Prompt Guard
 
-## Design system
+## Design system (classic site)
 
 The source of truth is [`docs/redesign/SPEC.md`](docs/redesign/SPEC.md): direction, tokens, type scale, pixel language, motion, components and the quality bar. Before/after screenshots for every step live next to it in `docs/redesign/`.
 

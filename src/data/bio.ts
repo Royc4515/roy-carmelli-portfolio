@@ -10,7 +10,7 @@ export const bio = {
   resume: {
     href: "/Roy_Carmelli_CV.pdf",
     fileName: "Roy_Carmelli_CV.pdf",
-    meta: "PDF · 1 page · updated Nov 2026",
+    meta: "PDF · 1 page · updated Dec 2026",
   },
   institution: "Bar-Ilan University",
   /** The research practicum in one line, for the chat (the About text tells it in full). */
