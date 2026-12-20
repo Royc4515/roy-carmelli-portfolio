@@ -26,6 +26,18 @@ const COL = {
   pink: [0.95, 0.45, 0.65] as Rgb,
   teal: [0.16, 0.66, 0.62] as Rgb,
   flame: [1.0, 0.6, 0.15] as Rgb,
+  apple: [0.8, 0.12, 0.12] as Rgb,
+  honey: [0.95, 0.6, 0.1] as Rgb,
+  pomegranate: [0.58, 0.07, 0.15] as Rgb,
+  wine: [0.45, 0.05, 0.12] as Rgb,
+  matzah: [0.9, 0.78, 0.52] as Rgb,
+  stone: [0.55, 0.55, 0.57] as Rgb,
+  limestone: [0.9, 0.81, 0.6] as Rgb,
+  soil: [0.36, 0.24, 0.15] as Rgb,
+  green: [0.4, 0.68, 0.26] as Rgb,
+  blossom: [0.98, 0.8, 0.86] as Rgb,
+  navy: [0.12, 0.2, 0.45] as Rgb,
+  flagBlue: [0.0, 0.22, 0.72] as Rgb,
   flameTip: [1.0, 0.92, 0.5] as Rgb,
 };
 
@@ -35,16 +47,46 @@ export interface Range {
 }
 
 class Builder {
+  /** Cell -> where its cube's colour sits in `out.data`, so a later box repaints a cell. */
+  private cells = new Map<string, number>();
   constructor(readonly out: Voxels, private ox: number, private oz: number) {}
-  /** A filled box in grid cells (inclusive), y up from the ground. */
+  /**
+   * A filled box in grid cells (inclusive), y up from the ground. A cell that is already
+   * filled takes the new colour instead of getting a second cube: two cubes in one place
+   * z-fight, and the detail painted over a surface (a stripe, the wine in a cup) vanished.
+   */
   box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, c: Rgb, shade = 1): void {
     for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) {
+      const key = `${x},${y},${z}`;
+      const at = this.cells.get(key);
+      if (at !== undefined) {
+        this.out.data[at] = c[0] * shade;
+        this.out.data[at + 1] = c[1] * shade;
+        this.out.data[at + 2] = c[2] * shade;
+        continue;
+      }
+      this.cells.set(key, this.out.data.length + 4); // the colour follows x, y, z and size
       this.out.add(this.ox + x * U, y * U + U / 2, this.oz + z * U, U, c, shade);
     }
   }
-  flame(x: number, y: number, z: number): void {
-    this.out.add(this.ox + x * U, y * U + U / 2, this.oz + z * U, U * 0.95, COL.flame);
-    this.out.add(this.ox + x * U, y * U + U * 1.35, this.oz + z * U, U * 0.55, COL.flameTip);
+  /** A rough ball of cells: fruit, a treetop, a finial. */
+  ball(cx: number, cy: number, cz: number, r: number, c: Rgb | (() => Rgb), shade = 1): void {
+    const reach = Math.ceil(r);
+    for (let x = -reach; x <= reach; x++) for (let y = -reach; y <= reach; y++) for (let z = -reach; z <= reach; z++) {
+      if (x * x + y * y + z * z > r * r + 0.3) continue;
+      this.box(cx + x, cy + y, cz + z, cx + x, cy + y, cz + z, typeof c === 'function' ? c() : c, shade);
+    }
+  }
+  /**
+   * A cube of any size at a point in units from the decoration's foot (y is its centre). Only
+   * the flag uses it: a star of David cannot be drawn on the 3-unit grid.
+   */
+  dot(x: number, y: number, z: number, size: number, c: Rgb, shade = 1): void {
+    this.out.add(this.ox + x, y, this.oz + z, size, c, shade);
+  }
+  flame(x: number, y: number, z: number, scale = 1): void {
+    this.out.add(this.ox + x * U, y * U + U / 2 * scale, this.oz + z * U, U * 0.95 * scale, COL.flame);
+    this.out.add(this.ox + x * U, y * U + U * 1.35 * scale, this.oz + z * U, U * 0.55 * scale, COL.flameTip);
   }
 }
 
@@ -55,6 +97,47 @@ export interface FestiveModels {
   flameRanges: Record<Festive, Range>;
   /** Where the decoration stands, for the warm light its flames give at night. */
   at: [number, number, number];
+}
+
+/** Distance from point p to the segment a-b, all in flag pixels. */
+function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax, dy = by - ay;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/**
+ * Israel's flag on a pole at grid column `pole`, flying to the right. `top` is the cell row the
+ * flag's top edge hangs from: the pole's top for a raised flag, lower for half-mast. The cloth
+ * is 30 x 22 one-unit pixels (the real 11:8), with the proportions of the law's drawing:
+ * 2-unit margins, 3-unit stripes and a star of two triangles in the white band.
+ */
+function israeliFlag(s: Builder, pole: number, top: number, z = 0): void {
+  s.box(pole, 0, z, pole, 15, z, COL.silver);
+  s.box(pole, 16, z, pole, 16, z, COL.gold);
+  const W = 30, H = 22, left = pole * U + U / 2 + 0.5, roof = top * U + U;
+  const cx = W / 2, cy = H / 2, r = 5.2;
+  const up = [[cx, cy - r], [cx - r * 0.866, cy + r / 2], [cx + r * 0.866, cy + r / 2]];
+  const down = [[cx, cy + r], [cx - r * 0.866, cy - r / 2], [cx + r * 0.866, cy - r / 2]];
+  const edges = [up, down].flatMap(t => t.map((p, i) => [p, t[(i + 1) % 3]]));
+  for (let row = 0; row < H; row++) {
+    for (let col = 0; col < W; col++) {
+      const stripe = (row >= 2 && row < 5) || (row >= H - 5 && row < H - 2);
+      const star = edges.some(([a, b]) => segmentDistance(col + 0.5, row + 0.5, a[0], a[1], b[0], b[1]) < 0.62);
+      s.dot(left + col, roof - row - 0.5, z * U, 1, stripe || star ? COL.flagBlue : COL.white);
+    }
+  }
+}
+
+/** A memorial candle (ner neshama): wax in a glass, a tin rim, one flame. */
+function memorialCandle(s: Builder, f: Builder, x: number, z: number): void {
+  s.box(x - 2, 0, z - 2, x + 2, 0, z + 2, COL.stone, 0.62); // a dark stone step
+  s.box(x - 1, 1, z - 1, x + 1, 3, z + 1, COL.white, 0.96);
+  for (const [dx, dz] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) {
+    s.box(x + dx, 4, z + dz, x + dx, 4, z + dz, COL.silver);
+  }
+  s.box(x, 4, z, x, 4, z, COL.woodDark, 0.5); // the wick's well
+  f.flame(x, 5, z, 1.2);
 }
 
 /**
@@ -177,6 +260,203 @@ export function buildFestive(rand: () => number): FestiveModels {
     s.box(3, 9, 1, 4, 9, 1, COL.woodDark, 0.4); // eye holes, drawn as dark insets
     s.box(8, 9, 1, 9, 9, 1, COL.woodDark, 0.4);
     s.box(6, 8, 1, 6, 8, 1, COL.pink);
+  });
+
+  // Rosh Hashanah: an apple, a jar of honey with its dipper and a pomegranate on a plate.
+  model('roshhashanah', s => {
+    for (let x = -8; x <= 8; x++) for (let z = -3; z <= 3; z++) {
+      if ((x / 8.4) ** 2 + (z / 3.6) ** 2 <= 1) s.box(x, 0, z, x, 0, z, COL.silver, 0.92);
+    }
+    s.ball(-5, 2.6, 0, 2.2, COL.apple);
+    s.box(-5, 5, 0, -5, 5, 0, COL.woodDark);
+    s.box(-4, 5, 0, -4, 5, 0, COL.leaf);
+    s.box(-1, 1, -1, 1, 4, 1, COL.honey);
+    s.box(-1, 4, -1, 1, 4, 1, COL.honey, 1.15); // the honey's surface catches the light
+    s.box(-1, 5, -1, 1, 5, 1, COL.cream);
+    s.box(1, 5, 0, 2, 7, 0, COL.wood); // the dipper, leaning out of the lid
+    s.box(2, 8, 0, 2, 8, 0, COL.honey);
+    s.ball(5, 2.2, 0, 1.8, COL.pomegranate);
+    s.box(4, 4, 0, 6, 4, 0, COL.pomegranate, 0.8);
+    s.box(5, 5, 0, 5, 5, 0, COL.pomegranate, 0.7);
+  });
+
+  // Yom Kippur: a lectern with a white cloth and an open prayer book. White, and nothing lit.
+  model('yomkippur', s => {
+    s.box(-3, 0, -2, 3, 0, 1, COL.woodDark);
+    s.box(-1, 1, -1, 1, 6, 0, COL.wood);
+    s.box(-4, 7, -2, 4, 7, 1, COL.wood);
+    s.box(-4, 8, -2, 4, 8, 0, COL.wood, 0.9); // the slant, stepped up toward the back
+    s.box(-4, 4, 2, 4, 7, 2, COL.white); // the cloth over the front
+    for (const y of [5, 6]) s.box(-4, y, 2, 4, y, 2, y === 5 ? COL.navy : COL.white);
+    s.box(-3, 8, 1, -1, 8, 1, COL.white);
+    s.box(1, 8, 1, 3, 8, 1, COL.white);
+    s.box(-3, 9, -1, -1, 9, -1, COL.white, 0.94);
+    s.box(1, 9, -1, 3, 9, -1, COL.white, 0.94);
+    s.box(0, 8, 0, 0, 9, 1, COL.navy); // the spine
+  });
+
+  // Simchat Torah: a dressed Torah scroll between two holiday flags, each with an apple on top.
+  model('simchattorah', s => {
+    for (const x of [-2, 2]) {
+      s.box(x, 0, 0, x, 0, 0, COL.wood);
+      s.box(x, 9, 0, x, 10, 0, COL.wood);
+      s.box(x, 11, 0, x, 12, 0, COL.silver);
+      s.box(x, 13, 0, x, 13, 0, COL.gold);
+    }
+    s.box(-3, 1, -1, 3, 8, 1, COL.navy);
+    s.box(-3, 1, -1, 3, 1, 1, COL.gold);
+    s.box(-3, 8, 1, 3, 8, 1, COL.gold);
+    s.box(-1, 4, 2, 1, 5, 2, COL.gold); // the crown embroidered on the mantle
+    s.box(-1, 6, 2, -1, 6, 2, COL.gold);
+    s.box(1, 6, 2, 1, 6, 2, COL.gold);
+    s.box(0, 6, 2, 0, 6, 2, COL.gold, 1.1);
+    for (const [x, dir] of [[-9, 1], [9, -1]]) {
+      s.box(x, 0, 0, x, 11, 0, COL.woodDark);
+      s.box(x, 12, 0, x, 12, 0, COL.apple);
+      s.box(x, 13, 0, x, 13, 0, COL.leaf);
+      const x0 = Math.min(x + dir, x + dir * 5), x1 = Math.max(x + dir, x + dir * 5);
+      // Blue and white with a red heart: blue with gold read as another country's flag.
+      s.box(x0, 7, 0, x1, 10, 0, COL.white);
+      s.box(x0, 10, 0, x1, 10, 0, COL.blue);
+      s.box(x0, 7, 0, x1, 7, 0, COL.blue);
+      s.box(x0 + 2, 8, 0, x1 - 2, 9, 0, COL.apple);
+    }
+  });
+
+  // Tu BiShvat: an almond tree in blossom, a sapling just planted and a watering can.
+  model('tubishvat', s => {
+    s.box(0, 0, 0, 0, 6, 0, COL.woodDark);
+    s.box(-2, 6, 0, -1, 7, 0, COL.woodDark);
+    s.box(1, 7, 0, 2, 8, 0, COL.woodDark);
+    s.ball(0, 10, 0, 3.6, () => (rand() < 0.62 ? COL.blossom : rand() < 0.7 ? COL.white : COL.green));
+    s.box(6, 0, -1, 8, 0, 1, COL.soil);
+    s.box(7, 1, 0, 7, 3, 0, COL.green, 0.85);
+    s.box(6, 3, 0, 6, 3, 0, COL.green);
+    s.box(8, 4, 0, 8, 4, 0, COL.green);
+    s.box(-9, 0, -1, -6, 2, 1, COL.teal);
+    s.box(-8, 3, 0, -7, 3, 0, COL.teal, 0.8); // the handle
+    s.box(-5, 2, 0, -5, 2, 0, COL.teal, 0.9);
+    s.box(-4, 3, 0, -4, 3, 0, COL.teal, 0.9); // the spout
+  });
+
+  // Passover: a seder plate, a goblet of wine and a stack of matzot.
+  model('pesach', s => {
+    for (let x = -10; x <= -2; x++) for (let z = -3; z <= 3; z++) {
+      if (((x + 6) / 4.4) ** 2 + (z / 3.4) ** 2 <= 1) s.box(x, 0, z, x, 0, z, COL.silver, 0.95);
+    }
+    // The six foods round the rim: egg, shank bone, bitter herb, charoset, greens, second herb.
+    const foods: Array<[number, number, number, Rgb]> = [
+      [-6, -2, 2, COL.white], [-8, -1, 1, COL.cream], [-8, 1, 1, COL.white],
+      [-6, 2, 1, COL.wood], [-4, 1, 1, COL.green], [-4, -1, 1, COL.leaf],
+    ];
+    for (const [x, z, h, c] of foods) s.box(x, 1, z, x, h, z, c);
+    // The goblet: a foot, a stem and a bowl filled to the brim.
+    s.box(-1, 0, -1, 1, 0, 1, COL.silver);
+    s.box(0, 1, 0, 0, 2, 0, COL.silver, 0.9);
+    s.box(-1, 3, -1, 1, 5, 1, COL.silver);
+    s.box(-1, 5, -1, 1, 5, 1, COL.wine);
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) s.box(dx, 5, dz, dx, 5, dz, COL.silver);
+    // Three thin matzot, each a little turned on the one below, with rows of baking holes.
+    for (let n = 0; n < 3; n++) {
+      const turn = (n - 1) * 0.12, cx = 16, cz = 0, y = 1 + n * 2.4;
+      for (let i = -6; i <= 6; i++) for (let k = -6; k <= 6; k++) {
+        const x = i * 1.5, z = k * 1.5;
+        const rx = cx + x * Math.cos(turn) - z * Math.sin(turn), rz = cz + x * Math.sin(turn) + z * Math.cos(turn);
+        const hole = n === 2 && i % 3 === 0 && Math.abs(k) < 6 && Math.abs(i) < 6;
+        const edge = Math.abs(i) === 6 || Math.abs(k) === 6;
+        s.dot(rx, y, rz, 1.6, COL.matzah, hole ? 0.6 : edge ? 0.82 : 0.94 + ((i * 3 + k * 5 + n) % 3) * 0.03);
+      }
+    }
+  });
+
+  // Yom HaShoah: one memorial candle on a stone step. Nothing else.
+  model('yomhashoah', (s, f) => memorialCandle(s, f, 0, 0));
+
+  // Yom HaZikaron: the flag at half-mast and a memorial candle at its foot.
+  model('yomhazikaron', (s, f) => {
+    israeliFlag(s, -4, 9);
+    memorialCandle(s, f, -8, 2);
+  });
+
+  // Lag BaOmer: a bonfire of leaning logs in a ring of stones.
+  model('lagbaomer', (s, f) => {
+    for (let a = 0; a < 18; a++) {
+      const x = Math.round(Math.cos((a / 18) * Math.PI * 2) * 6), z = Math.round(Math.sin((a / 18) * Math.PI * 2) * 4);
+      s.box(x, 0, z, x, a % 2, z, COL.stone, 0.62 + (a % 3) * 0.1);
+    }
+    // Logs leaning in from four sides to meet over the fire: a teepee in steps.
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      s.box(dx * 4, 0, dz * 3, dx * 4, 1, dz * 3, COL.woodDark);
+      s.box(dx * 3, 2, dz * 2, dx * 3, 3, dz * 2, COL.woodDark, 0.9);
+      s.box(dx * 2, 4, dz, dx * 2, 5, dz, COL.wood);
+      s.box(dx, 6, 0, dx, 7, 0, COL.wood, 0.9);
+    }
+    s.box(0, 8, 0, 0, 8, 0, COL.woodDark);
+    s.box(-2, 0, -1, 2, 0, 1, COL.soil, 0.55); // embers
+    // Separate tongues, not one big flame: at night the glow merges large flames into a blob.
+    const flames: Array<[number, number, number, number]> = [
+      [0, 1, 0, 1.9], [2, 1, 1, 1.4], [-2, 1, -1, 1.4], [2, 1, -1, 1.3], [-2, 1, 1, 1.3],
+      [1, 3, 0, 1.4], [-1, 3, 0, 1.4], [0, 4, 1, 1.2], [0, 5, -1, 1.1], [0, 7, 0, 0.9], [1, 9, 0, 0.6],
+    ];
+    for (const [x, y, z, k] of flames) f.flame(x, y, z, k);
+  });
+
+  // Jerusalem Day: a stretch of the city's stone wall, a little hyssop in its joints, the flag.
+  // The face is drawn at half the grain: on 3-unit cells every stone was one cell and the wall
+  // read as a chessboard.
+  model('yomyerushalayim', s => {
+    s.box(-10, 0, -1, 4, 7, -1, COL.limestone, 0.7); // the core behind the face
+    const D = 1.5, cols = 30, left = -10 * U - U / 2, faceZ = -U / 2 + D / 2;
+    let row = 0, course = 0;
+    while (row < 16) {
+      const tall = Math.min(course < 2 ? 4 : 3, 16 - row);
+      let col = course % 2 === 0 ? 0 : -3;
+      let n = course * 5;
+      while (col < cols) {
+        const len = 5 + ((n * 7 + course * 3) % 4);
+        const shade = 0.8 + ((n * 5 + course * 11) % 5) * 0.05;
+        for (let c = Math.max(0, col); c < Math.min(cols, col + len); c++) {
+          for (let r = row; r < row + tall; r++) {
+            const joint = c === col + len - 1 || r === row + tall - 1;
+            s.dot(left + c * D + D / 2, r * D + D / 2, faceZ, D, COL.limestone, joint ? 0.6 : shade);
+          }
+        }
+        col += len;
+        n++;
+      }
+      row += tall;
+      course++;
+    }
+    for (const [x, y] of [[-7, 2], [1, 5], [-3, 6], [-9, 7]]) s.box(x, y, 0, x, y, 0, COL.green);
+    israeliFlag(s, 7, 15);
+  });
+
+  // Shavuot: a basket of first fruits under its handle, and a sheaf of wheat on each side.
+  model('shavuot', s => {
+    for (let x = -4; x <= 4; x++) for (let y = 0; y <= 3; y++) {
+      s.box(x, y, -2, x, y, 2, COL.wood, (x + y) % 2 === 0 ? 1 : 0.78);
+    }
+    s.box(-4, 4, 0, -4, 6, 0, COL.woodDark);
+    s.box(4, 4, 0, 4, 6, 0, COL.woodDark);
+    s.box(-3, 7, 0, 3, 7, 0, COL.woodDark);
+    s.ball(-2, 4.4, 0, 1.4, COL.purple); // grapes
+    s.ball(1, 4.4, 0, 1.2, COL.pomegranate);
+    s.box(3, 4, -1, 3, 4, 1, COL.wood, 0.7); // dates
+    s.box(0, 4, -1, 0, 4, -1, COL.green); // a fig
+    for (const x of [-8, 8]) {
+      // A sheaf: seven stalks gathered at a band and fanning out above it, each ending in an ear.
+      for (let k = -3; k <= 3; k++) {
+        for (let h = 0; h < 24; h++) {
+          const spread = h < 10 ? k * 0.35 : k * (0.35 + (h - 10) * 0.16);
+          s.dot(x * U + spread, h + 0.5, (k % 2) * 0.8, 1, COL.goldDark, 0.95);
+        }
+        const tip = k * (0.35 + 14 * 0.16);
+        for (let e = 0; e < 6; e++) {
+          s.dot(x * U + tip + (e % 2 ? 0.55 : -0.55), 24.5 + e * 1.1, (k % 2) * 0.8, 1.5, COL.gold, e === 5 ? 1.1 : 1);
+        }
+      }
+      s.box(x, 3, 0, x, 3, 0, COL.woodDark); // the band that ties it
+    }
   });
 
   return { statics, staticRanges, flames, flameRanges, at };

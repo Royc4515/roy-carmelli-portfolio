@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { festiveFor, type Festive, type FestiveDay } from './calendar';
+import { FESTIVE_LABELS, festiveFor, type Festive, type FestiveDay } from './calendar';
 
 /**
  * The live "ambience" of the voxel scene: the visitor's local time, the weather in their city
@@ -144,23 +144,15 @@ function clockOf(hours: number): string {
   return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
-const PREVIEW_LABELS: Record<Festive, string> = {
-  hanukkah: 'Hanukkah',
-  purim: 'Purim',
-  sukkot: 'Sukkot',
-  independence: 'Independence Day',
-  shabbat: 'Shabbat',
-  birthday: "Roy's birthday",
-};
 
 /** `?fest=purim` previews a special day in the scene; the line of text names it too. */
 function previewFestive(): FestiveDay | null {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
   const key = params.get('fest') as Festive | null;
-  if (!key || !(key in PREVIEW_LABELS)) return null;
+  if (!key || !(key in FESTIVE_LABELS)) return null;
   const count = key === 'hanukkah' ? Math.min(8, Math.max(1, Math.round(Number(params.get('festn')) || 4))) : 0;
-  return { key, label: count ? `Hanukkah, day ${count}` : PREVIEW_LABELS[key], count };
+  return { key, label: count ? `Hanukkah, day ${count}` : FESTIVE_LABELS[key], count };
 }
 
 const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });

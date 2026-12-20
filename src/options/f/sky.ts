@@ -4,8 +4,10 @@
  * weather or a forced day/night never pops.
  */
 
+import { FESTIVE_KEYS, type Festive } from './calendar';
+
+export type { Festive };
 export type Condition = 'clear' | 'partly' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm';
-export type Festive = 'hanukkah' | 'purim' | 'sukkot' | 'independence' | 'shabbat' | 'birthday';
 
 export interface Ambience {
   /** Local time of day in hours, 0 to 24 (e.g. 21.7). */
@@ -253,7 +255,6 @@ export function cloneLook(look: Look): Look {
 }
 
 const CONDITIONS: Condition[] = ['clear', 'partly', 'cloudy', 'fog', 'rain', 'snow', 'storm'];
-const FESTIVE: Festive[] = ['hanukkah', 'purim', 'sukkot', 'independence', 'shabbat', 'birthday'];
 
 /** Before the page tells us anything: a clear sky at the device's own hour. */
 export function defaultAmbience(now = new Date()): Ambience {
@@ -286,7 +287,7 @@ export function withOverrides(a: Ambience, search: string): Ambience {
   const wind = num('wind');
   if (wind !== null) out.wind = Math.max(0, wind);
   const fest = p.get('fest') as Festive | null;
-  if (fest && FESTIVE.includes(fest)) {
+  if (fest && FESTIVE_KEYS.includes(fest)) {
     out.festive = fest;
     out.festiveCount = Math.min(8, Math.max(1, Math.round(num('festn') ?? 4)));
   }

@@ -4,7 +4,33 @@
  * dates to maintain. To add a day, add a rule to `festiveFor`.
  */
 
-export type Festive = 'hanukkah' | 'purim' | 'sukkot' | 'independence' | 'shabbat' | 'birthday';
+/**
+ * Every special day, with the name the page shows for it. The one list: the engine's preview
+ * flag (`?fest=`) and the preview labels are read from here, so a new day is added in one place
+ * (plus its rule in `festiveFor` and its model in skyModels.ts, which tsc then asks for).
+ */
+export const FESTIVE_LABELS = {
+  roshhashanah: 'Rosh Hashanah',
+  yomkippur: 'Yom Kippur',
+  sukkot: 'Sukkot',
+  simchattorah: 'Simchat Torah',
+  hanukkah: 'Hanukkah',
+  tubishvat: 'Tu BiShvat',
+  purim: 'Purim',
+  pesach: 'Passover',
+  yomhashoah: 'Holocaust Remembrance Day',
+  yomhazikaron: 'Memorial Day',
+  independence: 'Independence Day',
+  lagbaomer: 'Lag BaOmer',
+  yomyerushalayim: 'Jerusalem Day',
+  shavuot: 'Shavuot',
+  shabbat: 'Shabbat',
+  birthday: "Roy's birthday",
+} as const;
+
+export type Festive = keyof typeof FESTIVE_LABELS;
+export const FESTIVE_KEYS = Object.keys(FESTIVE_LABELS) as Festive[];
+
 
 export interface FestiveDay {
   key: Festive;
@@ -59,6 +85,21 @@ function isIndependenceDay(date: Date): boolean {
   return false;
 }
 
+/**
+ * Yom HaShoah is 27 Nisan, kept off Shabbat's edges by law: on a Friday it is held on the
+ * Thursday before, on a Sunday on the Monday after (so the ceremonies never touch Shabbat).
+ */
+function isYomHaShoah(date: Date): boolean {
+  for (const offset of [-1, 0, 1]) {
+    const day = new Date(date.getTime() + offset * DAY_MS);
+    if (!is(hebrewDate(day), 'Nisan', 27)) continue;
+    const weekday = day.getDay();
+    const shift = weekday === 5 ? -1 : weekday === 0 ? 1 : 0;
+    return offset === -shift;
+  }
+  return false;
+}
+
 /** Day 1 to 8 of Hanukkah (it starts on 25 Kislev and runs into Tevet), or 0. */
 function hanukkahDay(date: Date): number {
   for (let back = 0; back < 8; back++) {
@@ -89,21 +130,42 @@ function isBirthday(date: Date, hebrew: HebrewDate | null): boolean {
 }
 
 /**
- * What the scene celebrates at `date` (the visitor's local time), or null on an ordinary day.
- * A holiday wins over Shabbat when both apply; Shabbat wins over the birthday (its candles
- * are a cake's, and those wait until after Shabbat).
+ * What the scene marks at `date` (the visitor's local time), or null on an ordinary day.
+ * A holiday wins over Shabbat when both apply, except Lag BaOmer's bonfire; Shabbat wins over
+ * the birthday (its candles are a cake's, and those wait until after Shabbat). Tisha B'Av has
+ * nothing on purpose: a fast day is not dressed up.
  */
 export function festiveFor(date: Date, sunsetHour = 18): FestiveDay | null {
   // Noon of the same civil day: the Hebrew date must not flip with the clock's time zone edge.
   const noon = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
   const hebrew = hebrewDate(noon);
+  const day = (key: Festive, count = 0): FestiveDay => ({ key, label: FESTIVE_LABELS[key], count });
+  const shabbat = isShabbat(date, sunsetHour);
+
   const candles = hanukkahDay(noon);
   if (candles) return { key: 'hanukkah', label: `Hanukkah, day ${candles}`, count: candles };
-  // In a leap year Purim is in Adar II; "Adar I" has none.
-  if (is(hebrew, 'Adar', 14) || is(hebrew, 'Adar II', 14)) return { key: 'purim', label: 'Purim', count: 0 };
-  if (hebrew?.month === 'Tishri' && hebrew.day >= 15 && hebrew.day <= 21) return { key: 'sukkot', label: 'Sukkot', count: 0 };
-  if (isIndependenceDay(noon)) return { key: 'independence', label: 'Independence Day', count: 0 };
-  if (isShabbat(date, sunsetHour)) return { key: 'shabbat', label: 'Shabbat', count: 0 };
-  if (isBirthday(noon, hebrew)) return { key: 'birthday', label: "Roy's birthday", count: 0 };
+  if (hebrew) {
+    const { month, day: d } = hebrew;
+    // Israel's calendar: one day of Shavuot, seven of Passover, Simchat Torah on 22 Tishri.
+    if (month === 'Tishri' && (d === 1 || d === 2)) return day('roshhashanah');
+    if (month === 'Tishri' && d === 10) return day('yomkippur');
+    if (month === 'Tishri' && d >= 15 && d <= 21) return day('sukkot');
+    if (month === 'Tishri' && d === 22) return day('simchattorah');
+    if (month === 'Shevat' && d === 15) return day('tubishvat');
+    // In a leap year Purim is in Adar II; "Adar I" has none.
+    if ((month === 'Adar' || month === 'Adar II') && d === 14) return day('purim');
+    if (month === 'Nisan' && d >= 15 && d <= 21) return day('pesach');
+    // 18 Iyar can fall on a Friday (next in 2045): from candle lighting it is Shabbat, and no
+    // bonfire is lit on Shabbat.
+    if (month === 'Iyar' && d === 18 && !shabbat) return day('lagbaomer');
+    if (month === 'Iyar' && d === 28) return day('yomyerushalayim');
+    if (month === 'Sivan' && d === 6) return day('shavuot');
+  }
+  if (isYomHaShoah(noon)) return day('yomhashoah');
+  // Memorial Day is always the day before Independence Day, shifts and all.
+  if (isIndependenceDay(new Date(noon.getTime() + DAY_MS))) return day('yomhazikaron');
+  if (isIndependenceDay(noon)) return day('independence');
+  if (shabbat) return day('shabbat');
+  if (isBirthday(noon, hebrew)) return day('birthday');
   return null;
 }

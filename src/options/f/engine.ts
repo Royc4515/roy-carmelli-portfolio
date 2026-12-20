@@ -892,7 +892,10 @@ export async function createVoxelWorld(canvas: HTMLCanvasElement, opts: VoxelWor
             const round = Math.floor(cycle);
             const wander = ((round * 0.618 + k * 0.37) % 1) - 0.5;
             gl.uniform1f(prog.u('uBurst'), p / 0.9);
-            set(3, trs(camX + 30 + wander * 240, 210 + (k ? 28 : 0) + wander * 30, -170, 0, 1, 1));
+            // don't touch / far back and low enough to open inside the sky: at y 210, z -170 the
+            // bursts opened above the top of a 1440x900 window and only their tails fell into view.
+            // Phones frame the island near the top, so their bursts sit lower still.
+            set(3, trs(camX + 30 + wander * 240, (wide ? 0 : -60) + (k ? 30 : 0) + wander * 30, -700, 0, 1, 1));
             bind(buffers.fireworks[k], 0, FIREWORK);
             gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, FIREWORK);
           });

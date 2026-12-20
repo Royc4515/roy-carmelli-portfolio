@@ -1,17 +1,27 @@
 # Holiday scenes (option F, Dec 2026)
 
-Screenshots of the live page's voxel scene on each special day `src/options/f/calendar.ts` knows, plus a plain day to compare. Taken at 1440x900 on the dev server (no `/api/weather`, so a clear sky) with `?q=0` to pin full quality.
+The live page's voxel scene on every special day `src/options/f/calendar.ts` knows (`FESTIVE_LABELS` is the list), plus a plain day to compare. Taken at 1440x900 on the dev server (no `/api/weather`, so a clear sky) with `?q=0` to pin full quality. `holidays-overview.jpg` puts them all on one sheet.
 
-| File | URL flags |
-|---|---|
-| `0-regular-day.jpg` | `?hour=13` |
-| `1-hanukkah.jpg` | `?hour=19&fest=hanukkah&festn=8` |
-| `2-purim.jpg` | `?hour=13&fest=purim` |
-| `3-sukkot.jpg` | `?hour=16&fest=sukkot` |
-| `4-independence-day-night.jpg` | `?hour=21.5&fest=independence` |
-| `4b-independence-day-noon.jpg` | `?hour=12&fest=independence` |
-| `5-shabbat.jpg` | `?hour=17.8&fest=shabbat` |
-| `6-birthday.jpg` | `?hour=14&fest=birthday` |
-| `holidays-overview.jpg` | all of the above on one sheet |
+| File | Day | Rule (Israel's calendar) | URL flags |
+|---|---|---|---|
+| `00-regular-day.jpg` | none | | `?hour=13` |
+| `01-rosh-hashanah.jpg` | Rosh Hashanah | 1-2 Tishri | `?hour=12&fest=roshhashanah` |
+| `02-yom-kippur.jpg` | Yom Kippur | 10 Tishri | `?hour=15&fest=yomkippur` |
+| `03-sukkot.jpg` | Sukkot | 15-21 Tishri | `?hour=16&fest=sukkot` |
+| `04-simchat-torah.jpg` | Simchat Torah | 22 Tishri | `?hour=12&fest=simchattorah` |
+| `05-hanukkah.jpg` | Hanukkah | 25 Kislev, 8 days | `?hour=19&fest=hanukkah&festn=8` |
+| `06-tu-bishvat.jpg` | Tu BiShvat | 15 Shevat | `?hour=11&fest=tubishvat` |
+| `07-purim.jpg` | Purim | 14 Adar (Adar II in a leap year) | `?hour=13&fest=purim` |
+| `08-passover.jpg` | Passover | 15-21 Nisan | `?hour=13&fest=pesach` |
+| `09-yom-hashoah.jpg` | Yom HaShoah | 27 Nisan, off Friday and Sunday | `?hour=20&fest=yomhashoah` |
+| `10-yom-hazikaron.jpg` | Yom HaZikaron | the day before Independence Day | `?hour=11&fest=yomhazikaron` |
+| `11-independence-day.jpg` | Independence Day | 5 Iyar, with the official shifts | `?hour=21.5&fest=independence` |
+| `12-lag-baomer.jpg` | Lag BaOmer | 18 Iyar, never on Shabbat | `?hour=21&fest=lagbaomer` |
+| `13-jerusalem-day.jpg` | Jerusalem Day | 28 Iyar | `?hour=12&fest=yomyerushalayim` |
+| `14-shavuot.jpg` | Shavuot | 6 Sivan | `?hour=12&fest=shavuot` |
+| `15-shabbat.jpg` | Shabbat | Friday candle lighting to Saturday night, by local sunset | `?hour=17.8&fest=shabbat` |
+| `16-birthday.jpg` | Roy's birthday | 29 July, unless it is the fast of Av | `?hour=14&fest=birthday` |
 
-Known issue: on Independence Day night the fireworks burst above the top edge of a 1440x900 window (fixed `y = 210` in `engine.ts`), so only the falling tails show. `4c-independence-fireworks-cut-off.jpg` is a crop of the top of the frame showing it.
+Tisha B'Av has no decoration on purpose. The two memorial days get a memorial candle (and on Yom HaZikaron the flag at half-mast) and nothing that celebrates.
+
+The Independence Day fireworks used to burst above the top of a 1440x900 window (only their tails showed); they now burst in the sky beside the moon. On a phone the scene fills the top of the screen, so they open just under the time pill.
