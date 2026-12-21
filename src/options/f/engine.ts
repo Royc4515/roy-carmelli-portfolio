@@ -12,7 +12,7 @@ import {
   type Bitmap,
 } from './voxels';
 import { cloneLook, defaultAmbience, easeLook, lookFor, withOverrides, type Ambience } from './sky';
-import { FIREWORK_COLOURS, PRECIP_BOX, buildFestive, buildFirework, buildPrecip } from './skyModels';
+import { FESTIVE_PLACE, FIREWORK_COLOURS, PRECIP_BOX, buildFestive, buildFirework, buildPrecip } from './skyModels';
 
 export type { Ambience, Condition, Festive } from './sky';
 
@@ -755,8 +755,10 @@ export async function createVoxelWorld(canvas: HTMLCanvasElement, opts: VoxelWor
     const heroNear = near.includes(0);
     const festRange = festShown ? festive.staticRanges[festShown] : null;
     const flameRange = festShown ? festive.flameRanges[festShown] : null;
-    // Grown from its own foot: scale about the point where the decoration stands.
-    const festModel = trs(festive.at[0] * (1 - festAmt), 0, festive.at[2] * (1 - festAmt), 0, festAmt, festAmt);
+    // Grown from its own foot: the model's origin is put on the spot and scaled about it.
+    const place = wide ? FESTIVE_PLACE.wide : FESTIVE_PLACE.narrow;
+    const festGrow = place.scale * festAmt;
+    const festModel = trs(place.x - festive.at[0] * festGrow, 0, place.z - festive.at[2] * festGrow, 0, festGrow, festGrow);
     const flameCubes = !flameRange ? 0 : festShown === 'hanukkah' ? Math.min(flameRange.count, 2 * (1 + festCount)) : flameRange.count;
     const qualityScale = [1, 0.65, 0.42, 0.25][quality];
     const cloudsOut = Math.round(cloudPool.length * Math.min(1, L.cloud) * (quality < 3 ? 1 : 0.5));
@@ -876,7 +878,7 @@ export async function createVoxelWorld(canvas: HTMLCanvasElement, opts: VoxelWor
             gl.uniform1f(prog.u('uSway'), 12);
             gl.uniform3f(prog.u('uStretch'), 2.6, 0.7, 2.2);
             gl.uniform3f(prog.u('uBox'), 300, 210, PRECIP_BOX[2]);
-            set(4, trs(festive.at[0] - 30, 0, 10, 0, 1, 1));
+            set(4, trs(place.x - 30, 0, 10, 0, 1, 1));
             bind(buffers.precip, precip.confetti.start, precip.confetti.start);
             gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, count);
           }
@@ -972,7 +974,7 @@ export async function createVoxelWorld(canvas: HTMLCanvasElement, opts: VoxelWor
     gl.uniform3f(main.u('uLamp'), L.lamp[0] + 1.5 * glowUp, L.lamp[1] + 0.9 * glowUp, L.lamp[2] + 0.4 * glowUp);
     gl.uniform3f(
       main.u('uLampPos'),
-      lerp(royX + 26, festive.at[0] - 6, candle * 0.7), lerp(58 + royY, 50, candle * 0.7), lerp(ROY_Z + 46, festive.at[2] + 34, candle * 0.7),
+      lerp(royX + 26, place.x - 6, candle * 0.7), lerp(58 + royY, 50, candle * 0.7), lerp(ROY_Z + 46, place.z + 34, candle * 0.7),
     );
     gl.uniform1f(main.u('uFogNear'), L.fogNear);
     gl.uniform1f(main.u('uFogFar'), L.fogFar);

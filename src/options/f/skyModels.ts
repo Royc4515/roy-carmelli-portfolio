@@ -90,12 +90,27 @@ class Builder {
   }
 }
 
+/**
+ * Where the day's decoration stands on the hero island, and how large it is drawn, for each
+ * framing. Wide screens show the whole island beside the text, so the decoration stands big in
+ * front of the trees; a phone crops the island's right side close to Roy, so there it stays at
+ * its built size and closer in.
+ */
+export const FESTIVE_PLACE = {
+  // don't touch / tuned so the widest model (the bunting) stays on the island and clear of
+  // Roy's waving arm, in front of the trees: further back at 1x every decoration hid among the
+  // trunks and read as a speck on a laptop screen.
+  wide: { x: 54, z: 2, scale: 1.6 },
+  // don't touch / at the wide placement the sukkah, hanukkiah and bunting ran off a phone's edge.
+  narrow: { x: 36, z: -14, scale: 1.2 },
+} as const;
+
 export interface FestiveModels {
   statics: Voxels;
   staticRanges: Record<Festive, Range>;
   flames: Voxels;
   flameRanges: Record<Festive, Range>;
-  /** Where the decoration stands, for the warm light its flames give at night. */
+  /** The point the models are built around (their foot); `FESTIVE_PLACE` moves it. */
   at: [number, number, number];
 }
 
@@ -107,15 +122,17 @@ function segmentDistance(px: number, py: number, ax: number, ay: number, bx: num
 }
 
 /**
- * Israel's flag on a pole at grid column `pole`, flying to the right. `top` is the cell row the
- * flag's top edge hangs from: the pole's top for a raised flag, lower for half-mast. The cloth
+ * Israel's flag on a pole at grid column `pole`, flying to the right (`fly` 1) or the left (-1;
+ * the flag is symmetric, so its back reads the same). `top` is the cell row the flag's top edge
+ * hangs from: the pole's top for a raised flag, lower for half-mast. The cloth
  * is 30 x 22 one-unit pixels (the real 11:8), with the proportions of the law's drawing:
  * 2-unit margins, 3-unit stripes and a star of two triangles in the white band.
  */
-function israeliFlag(s: Builder, pole: number, top: number, z = 0): void {
+function israeliFlag(s: Builder, pole: number, top: number, fly: 1 | -1 = 1, z = 0): void {
   s.box(pole, 0, z, pole, 15, z, COL.silver);
   s.box(pole, 16, z, pole, 16, z, COL.gold);
-  const W = 30, H = 22, left = pole * U + U / 2 + 0.5, roof = top * U + U;
+  const W = 30, H = 22, roof = top * U + U;
+  const left = fly > 0 ? pole * U + U / 2 + 0.5 : pole * U - U / 2 - 0.5 - W;
   const cx = W / 2, cy = H / 2, r = 5.2;
   const up = [[cx, cy - r], [cx - r * 0.866, cy + r / 2], [cx + r * 0.866, cy + r / 2]];
   const down = [[cx, cy + r], [cx - r * 0.866, cy - r / 2], [cx + r * 0.866, cy - r / 2]];
@@ -145,7 +162,7 @@ function memorialCandle(s: Builder, f: Builder, x: number, z: number): void {
  * z = 24; these stand at z < 0), to the right of where he waves.
  */
 export function buildFestive(rand: () => number): FestiveModels {
-  const at: [number, number, number] = [50, 0, -16];
+  const at: [number, number, number] = [0, 0, 0];
   const statics = new Voxels(rand);
   const flames = new Voxels(rand);
   const staticRanges = {} as Record<Festive, Range>;
@@ -188,7 +205,7 @@ export function buildFestive(rand: () => number): FestiveModels {
     }
   });
 
-  // Birthday: a two-tier cake with five candles, and a balloon on a string at each side.
+  // Birthday: a two-tier cake with five candles, and two balloons on strings.
   model('birthday', (s, f) => {
     s.box(-5, 0, -5, 5, 0, 5, COL.silver, 0.9); // the plate
     s.box(-4, 1, -4, 4, 3, 4, COL.cream);
@@ -202,11 +219,12 @@ export function buildFestive(rand: () => number): FestiveModels {
       s.box(x, 8, z, x, 9, z, c);
       f.flame(x, 10, z);
     }
-    const balloons: Array<[number, Rgb, number]> = [[-10, COL.red, 15], [10, COL.blue, 17]];
+    // Balloons rise behind the cake: out at its sides the left one covered Roy's waving arm.
+    const balloons: Array<[number, Rgb, number]> = [[-3, COL.red, 17], [4, COL.blue, 20]];
     for (const [x, c, top] of balloons) {
-      s.box(x, 0, 0, x, top - 4, 0, COL.woodDark, 0.8);
-      s.box(x - 1, top - 3, -1, x + 1, top, 1, c);
-      s.box(x, top + 1, 0, x, top + 1, 0, c, 1.1);
+      s.box(x, 0, -7, x, top - 4, -7, COL.woodDark, 0.8);
+      s.box(x - 1, top - 3, -8, x + 1, top, -6, c);
+      s.box(x, top + 1, -7, x, top + 1, -7, c, 1.1);
     }
   });
 
@@ -231,15 +249,16 @@ export function buildFestive(rand: () => number): FestiveModels {
     });
   });
 
-  // Independence Day: blue and white bunting between two poles.
+  // Independence Day: blue and white bunting between two poles (narrow enough to fit the
+  // island at the decorations' scale).
   model('independence', s => {
-    for (const x of [-12, 12]) s.box(x, 0, 0, x, 14, 0, COL.silver);
-    for (let x = -11; x <= 11; x++) {
-      const sag = Math.round(2.2 * (1 - (x / 11) ** 2));
+    for (const x of [-9, 9]) s.box(x, 0, 0, x, 14, 0, COL.silver);
+    for (let x = -8; x <= 8; x++) {
+      const sag = Math.round(2.2 * (1 - (x / 8) ** 2));
       const y = 14 - sag;
       s.box(x, y, 0, x, y, 0, COL.white, 0.8);
-      if ((x + 11) % 2 === 0) {
-        const c = ((x + 11) / 2) % 2 === 0 ? COL.blue : COL.white;
+      if ((x + 8) % 2 === 0) {
+        const c = ((x + 8) / 2) % 2 === 0 ? COL.blue : COL.white;
         s.box(x, y - 2, 0, x, y - 1, 0, c);
         s.box(x, y - 3, 0, x, y - 3, 0, c, 0.92);
       }
@@ -401,7 +420,8 @@ export function buildFestive(rand: () => number): FestiveModels {
     for (const [x, y, z, k] of flames) f.flame(x, y, z, k);
   });
 
-  // Jerusalem Day: a stretch of the city's stone wall, a little hyssop in its joints, the flag.
+  // Jerusalem Day: a stretch of the city's stone wall, a little hyssop in its joints, and the
+  // flag on a pole at its right end, flying over the wall (flown outward it left the screen).
   // The face is drawn at half the grain: on 3-unit cells every stone was one cell and the wall
   // read as a chessboard.
   model('yomyerushalayim', s => {
@@ -428,7 +448,7 @@ export function buildFestive(rand: () => number): FestiveModels {
       course++;
     }
     for (const [x, y] of [[-7, 2], [1, 5], [-3, 6], [-9, 7]]) s.box(x, y, 0, x, y, 0, COL.green);
-    israeliFlag(s, 7, 15);
+    israeliFlag(s, 6, 15, -1);
   });
 
   // Shavuot: a basket of first fruits under its handle, and a sheaf of wheat on each side.

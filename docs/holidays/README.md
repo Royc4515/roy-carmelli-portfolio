@@ -22,6 +22,8 @@ The live page's voxel scene on every special day `src/options/f/calendar.ts` kno
 | `15-shabbat.jpg` | Shabbat | Friday candle lighting to Saturday night, by local sunset | `?hour=17.8&fest=shabbat` |
 | `16-birthday.jpg` | Roy's birthday | 29 July, unless it is the fast of Av | `?hour=14&fest=birthday` |
 
+Size and place come from `FESTIVE_PLACE` in `skyModels.ts`: on wide screens the decorations stand at 1.6x in front of the trees, on phones (which crop the island's right side) at 1.2x and closer to Roy.
+
 Tisha B'Av has no decoration on purpose. The two memorial days get a memorial candle (and on Yom HaZikaron the flag at half-mast) and nothing that celebrates.
 
 The Independence Day fireworks used to burst above the top of a 1440x900 window (only their tails showed); they now burst in the sky beside the moon. On a phone the scene fills the top of the screen, so they open just under the time pill.
