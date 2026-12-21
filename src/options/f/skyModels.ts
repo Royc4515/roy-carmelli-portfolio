@@ -39,6 +39,11 @@ const COL = {
   navy: [0.12, 0.2, 0.45] as Rgb,
   flagBlue: [0.0, 0.22, 0.72] as Rgb,
   flameTip: [1.0, 0.92, 0.5] as Rgb,
+  // The bonfire's layers, deeper than the candle flame so each keeps its hue when it glows.
+  fireRed: [0.88, 0.18, 0.05] as Rgb,
+  fireOrange: [0.96, 0.42, 0.08] as Rgb,
+  fireYellow: [1.0, 0.74, 0.18] as Rgb,
+  fireCore: [1.0, 0.92, 0.55] as Rgb,
 };
 
 export interface Range {
@@ -412,21 +417,41 @@ export function buildFestive(rand: () => number): FestiveModels {
       const x = Math.round(Math.cos((a / 18) * Math.PI * 2) * 6), z = Math.round(Math.sin((a / 18) * Math.PI * 2) * 4);
       s.box(x, 0, z, x, a % 2, z, COL.stone, 0.62 + (a % 3) * 0.1);
     }
-    // Logs leaning in from four sides to meet over the fire: a teepee in steps.
-    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      s.box(dx * 4, 0, dz * 3, dx * 4, 1, dz * 3, COL.woodDark);
-      s.box(dx * 3, 2, dz * 2, dx * 3, 3, dz * 2, COL.woodDark, 0.9);
-      s.box(dx * 2, 4, dz, dx * 2, 5, dz, COL.wood);
-      s.box(dx, 6, 0, dx, 7, 0, COL.wood, 0.9);
+    s.box(-2, 0, -1, 2, 0, 1, COL.soil, 0.5); // the ash bed
+    // Logs lying in a star with their burnt ends in the fire, and two leaning at the back. A
+    // full teepee of logs hid the fire behind brown blocks, so the front stays open.
+    for (const [x0, z0, x1, z1] of [[-5, 0, -3, 0], [3, 0, 5, 0], [-3, -3, -2, -2], [2, -3, 3, -2], [-3, 2, -2, 2], [2, 2, 3, 2]]) {
+      s.box(x0, 0, z0, x1, 0, z1, COL.wood, 0.9);
     }
-    s.box(0, 8, 0, 0, 8, 0, COL.woodDark);
-    s.box(-2, 0, -1, 2, 0, 1, COL.soil, 0.55); // embers
-    // Separate tongues, not one big flame: at night the glow merges large flames into a blob.
-    const flames: Array<[number, number, number, number]> = [
-      [0, 1, 0, 1.9], [2, 1, 1, 1.4], [-2, 1, -1, 1.4], [2, 1, -1, 1.3], [-2, 1, 1, 1.3],
-      [1, 3, 0, 1.4], [-1, 3, 0, 1.4], [0, 4, 1, 1.2], [0, 5, -1, 1.1], [0, 7, 0, 0.9], [1, 9, 0, 0.6],
+    for (const dx of [-1, 1]) {
+      s.box(dx * 3, 1, -2, dx * 3, 1, -2, COL.woodDark);
+      s.box(dx * 2, 2, -2, dx * 2, 3, -2, COL.woodDark, 0.9);
+      s.box(dx, 4, -1, dx, 4, -1, COL.woodDark, 0.8);
+    }
+    // The fire: a flickering cone of small cubes, red at its edge, orange inside, yellow and
+    // pale at the core, with tongues that break its outline. One big flame per cell glowed into
+    // a single yellow blob at night.
+    const D = 2, base = 8, rows = 11;
+    for (let r = 0; r < rows; r++) {
+      const t = r / rows;
+      const radius = base * (1 - t) * (0.85 + 0.15 * Math.cos(r * 1.7)) + 0.5;
+      const y = U + r * D * 0.95;
+      const reach = Math.ceil(radius / D);
+      for (let i = -reach; i <= reach; i++) for (let k = -reach; k <= reach; k++) {
+        const d = Math.hypot(i * D, k * D);
+        if (d > radius) continue;
+        const edge = d / Math.max(radius, 1);
+        const c = edge > 0.72 ? COL.fireRed : edge > 0.4 ? COL.fireOrange : t > 0.55 ? COL.fireCore : COL.fireYellow;
+        f.dot(i * D, y, k * D * 0.8, D * 0.95, c);
+      }
+    }
+    // Tongues licking up past the cone, and a few sparks above them.
+    const tongues: Array<[number, number, number, Rgb]> = [
+      [-4, 18, 1, COL.fireOrange], [-4, 20, 1, COL.fireRed], [4, 17, -1, COL.fireOrange], [4, 19, -1, COL.fireRed],
+      [1, 23, 0, COL.fireYellow], [1, 25, 0, COL.fireOrange], [-2, 22, -1, COL.fireOrange], [0, 27, 1, COL.fireRed],
     ];
-    for (const [x, y, z, k] of flames) f.flame(x, y, z, k);
+    for (const [x, y, z, c] of tongues) f.dot(x, y, z, D * 0.9, c);
+    for (const [x, y, z] of [[-3, 31, 0], [3, 34, 1], [0, 37, -1]]) f.dot(x, y, z, 1, COL.fireCore);
   });
 
   // Jerusalem Day: a stretch of the city's stone wall, a little hyssop in its joints, and the

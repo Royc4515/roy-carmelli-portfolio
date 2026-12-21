@@ -813,7 +813,9 @@ export async function createVoxelWorld(canvas: HTMLCanvasElement, opts: VoxelWor
       // Flames: small, bright, flickering. They read by day and glow at night.
       if (flameCubes > 0 && heroNear && festAmt > 0.5) {
         tint([1, 1, 1], 0);
-        emissive(1.6 + L.night * 2.2);
+        // don't touch / the bonfire glows less at night: at the candles' 3.8 every layer of its
+        // fire tone-mapped to the same yellow and the fire read as one blob.
+        emissive(1.6 + L.night * (festShown === 'lagbaomer' ? 0.6 : 2.2));
         set(5, festModel);
         bind(buffers.flames, flameRange!.start, flameRange!.start);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, flameCubes);
@@ -894,12 +896,20 @@ export async function createVoxelWorld(canvas: HTMLCanvasElement, opts: VoxelWor
             const round = Math.floor(cycle);
             const wander = ((round * 0.618 + k * 0.37) % 1) - 0.5;
             gl.uniform1f(prog.u('uBurst'), p / 0.9);
-            // don't touch / far back and low enough to open inside the sky: at y 210, z -170 the
-            // bursts opened above the top of a 1440x900 window and only their tails fell into view.
-            // Phones frame the island near the top, so their bursts sit lower still.
-            set(3, trs(camX + 30 + wander * 240, (wide ? 0 : -60) + (k ? 30 : 0) + wander * 30, -700, 0, 1, 1));
+            if (wide) {
+              // don't touch / far back and low enough to open inside the sky: at y 210, z -170 the
+              // bursts opened above the top of a 1440x900 window and only their tails fell into view.
+              set(3, trs(camX + 30 + wander * 240, (k ? 30 : 0) + wander * 30, -700, 0, 1, 1));
+            } else {
+              // don't touch / a phone's scene shows only a thin strip of sky, under the name and
+              // time pills, and the bursts opened behind them. So each burst takes one side of
+              // Roy's head (left, then right) and is drawn over the trees with depth off.
+              set(3, trs(camX + (k ? 212 : -64) + wander * 20, (k ? -130 : -140) + wander * 10, -700, 0, 1.35, 1.35));
+              gl.disable(gl.DEPTH_TEST);
+            }
             bind(buffers.fireworks[k], 0, FIREWORK);
             gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, FIREWORK);
+            gl.enable(gl.DEPTH_TEST);
           });
         }
       }
