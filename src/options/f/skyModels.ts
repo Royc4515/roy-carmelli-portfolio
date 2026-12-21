@@ -358,26 +358,35 @@ export function buildFestive(rand: () => number): FestiveModels {
     s.box(-4, 3, 0, -4, 3, 0, COL.teal, 0.9); // the spout
   });
 
-  // Passover: a seder plate, a goblet of wine and a stack of matzot.
+  // Passover: a seder table under a white cloth, set with the seder plate, a goblet of wine and
+  // a stack of matzot. On the bare ground the plate and matzot were too low to read.
   model('pesach', s => {
-    for (let x = -10; x <= -2; x++) for (let z = -3; z <= 3; z++) {
-      if (((x + 6) / 4.4) ** 2 + (z / 3.4) ** 2 <= 1) s.box(x, 0, z, x, 0, z, COL.silver, 0.95);
+    for (const [x, z] of [[-8, -2], [8, -2], [-8, 2], [8, 2]]) s.box(x, 0, z, x, 3, z, COL.woodDark);
+    s.box(-9, 4, -3, 9, 4, 3, COL.wood);
+    s.box(-9, 5, -3, 9, 5, 3, COL.white);
+    s.box(-9, 3, 3, 9, 4, 3, COL.white); // the cloth hangs over the front edge
+    s.box(-9, 3, 3, 9, 3, 3, COL.navy); // an embroidered hem, so the white cloth has an edge
+    const top = 6; // the first row above the cloth
+    for (let x = -8; x <= -2; x++) for (let z = -3; z <= 3; z++) {
+      // Gold, not silver: a silver plate vanished into the white cloth.
+      if (((x + 5) / 3.4) ** 2 + (z / 2.7) ** 2 <= 1) s.box(x, top, z, x, top, z, COL.goldDark, 0.95);
     }
     // The six foods round the rim: egg, shank bone, bitter herb, charoset, greens, second herb.
     const foods: Array<[number, number, number, Rgb]> = [
-      [-6, -2, 2, COL.white], [-8, -1, 1, COL.cream], [-8, 1, 1, COL.white],
-      [-6, 2, 1, COL.wood], [-4, 1, 1, COL.green], [-4, -1, 1, COL.leaf],
+      [-5, -2, 2, COL.white], [-7, -1, 1, COL.cream], [-7, 1, 1, COL.white],
+      [-5, 2, 1, COL.wood], [-3, 1, 1, COL.green], [-3, -1, 1, COL.leaf],
     ];
-    for (const [x, z, h, c] of foods) s.box(x, 1, z, x, h, z, c);
-    // The goblet: a foot, a stem and a bowl filled to the brim.
-    s.box(-1, 0, -1, 1, 0, 1, COL.silver);
-    s.box(0, 1, 0, 0, 2, 0, COL.silver, 0.9);
-    s.box(-1, 3, -1, 1, 5, 1, COL.silver);
-    s.box(-1, 5, -1, 1, 5, 1, COL.wine);
-    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) s.box(dx, 5, dz, dx, 5, dz, COL.silver);
+    for (const [x, z, h, c] of foods) s.box(x, top + 1, z, x, top + h, z, c);
+    s.box(-5, top + 1, 0, -5, top + 1, 0, COL.gold, 0.8);
+    // Elijah's cup: a gold foot, stem and bowl, with the wine showing over its rim.
+    s.box(0, top, -1, 2, top, 1, COL.gold);
+    s.box(1, top + 1, 0, 1, top + 2, 0, COL.goldDark);
+    s.box(0, top + 3, -1, 2, top + 4, 1, COL.gold);
+    s.box(0, top + 5, -1, 2, top + 5, 1, COL.wine);
+    for (const [x, z] of [[0, -1], [2, -1], [0, 1], [2, 1]]) s.box(x, top + 5, z, x, top + 5, z, COL.gold);
     // Three thin matzot, each a little turned on the one below, with rows of baking holes.
     for (let n = 0; n < 3; n++) {
-      const turn = (n - 1) * 0.12, cx = 16, cz = 0, y = 1 + n * 2.4;
+      const turn = (n - 1) * 0.12, cx = 18, cz = 0, y = top * U + 0.8 + n * 2.4;
       for (let i = -6; i <= 6; i++) for (let k = -6; k <= 6; k++) {
         const x = i * 1.5, z = k * 1.5;
         const rx = cx + x * Math.cos(turn) - z * Math.sin(turn), rz = cz + x * Math.sin(turn) + z * Math.cos(turn);
