@@ -13,7 +13,7 @@ const AT_A_GLANCE = [
   { label: 'University', value: 'Bar-Ilan University' },
   { label: 'Year', value: '3rd year · honors program · graduating Feb 2028' },
   { label: 'GPA', value: '85.09 / 100' },
-  { label: 'Open to', value: 'Student roles, 2-3 days a week: full-stack, AI' },
+  { label: 'Open to', value: 'Student roles: full-stack, AI' },
 ] as const;
 
 /**

@@ -25,7 +25,7 @@ export const SITE_DESCRIPTION =
 export const OG_IMAGE = {
   // A new file name, not a new file under the old one: WhatsApp, LinkedIn and X cache a share
   // image by its URL, so only a new URL makes them show the current design.
-  url: `${SITE_URL}/og-card.jpg`,
+  url: `${SITE_URL}/og-card-2.jpg`,
   width: 1200,
   height: 630,
   alt: `${bio.name}, ${bio.role}: his voxel figure waving on a floating island beside his name`,

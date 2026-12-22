@@ -10,7 +10,7 @@ const AT_A_GLANCE: Array<[string, string]> = [
   ['University', 'Bar-Ilan University'],
   ['Year', '3rd year · honors program · graduating Feb 2028'],
   ['GPA', '85.09 / 100'],
-  ['Open to', 'Student roles, 2-3 days a week: full-stack, AI'],
+  ['Open to', 'Student roles: full-stack, AI'],
 ];
 
 describe('About', () => {
