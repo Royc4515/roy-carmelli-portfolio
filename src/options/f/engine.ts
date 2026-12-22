@@ -980,12 +980,28 @@ export async function createVoxelWorld(canvas: HTMLCanvasElement, opts: VoxelWor
     // Roy carries a warm lamp at night. When candles burn beside him on the hero island, the
     // light moves between them and is on (faintly) even by day.
     const candle = flameCubes > 0 && heroNear ? festAmt * Math.max(0, 1 - pos * 1.6) : 0;
-    const glowUp = candle * (0.3 + 0.9 * L.night);
-    gl.uniform3f(main.u('uLamp'), L.lamp[0] + 1.5 * glowUp, L.lamp[1] + 0.9 * glowUp, L.lamp[2] + 0.4 * glowUp);
-    gl.uniform3f(
-      main.u('uLampPos'),
-      lerp(royX + 26, place.x - 6, candle * 0.7), lerp(58 + royY, 50, candle * 0.7), lerp(ROY_Z + 46, place.z + 34, candle * 0.7),
-    );
+    // The bonfire throws a stronger, redder light that flickers on the stones and on Roy, from
+    // low in the fire; a still light read as a lamp, not a fire. Reduced motion: a steady glow.
+    const bonfire = festShown === 'lagbaomer' ? candle : 0;
+    const flicker = animate
+      ? 0.85 + 0.17 * Math.sin(clock * 9.1) + 0.11 * Math.sin(clock * 23.7 + 1.3) + 0.08 * Math.sin(clock * 4.3 + 0.7)
+      : 1;
+    // don't touch / Roy stands about 65 units from the fire, where the lamp's falloff leaves a
+    // third of its light: at 1.6 the flicker showed on the stones but not on him.
+    const glowUp = candle * (0.3 + 0.9 * L.night) * (bonfire ? 2.8 * flicker : 1);
+    const warm: V3 = bonfire ? [1.7, 0.6, 0.16] : [1.5, 0.9, 0.4];
+    gl.uniform3f(main.u('uLamp'), L.lamp[0] + warm[0] * glowUp, L.lamp[1] + warm[1] * glowUp, L.lamp[2] + warm[2] * glowUp);
+    if (bonfire) {
+      // The light sways a little with the flames, so the lit faces shift as well as dim.
+      const sway = animate ? Math.sin(clock * 6.3) * 2 : 0;
+      const grow = place.scale * festAmt;
+      gl.uniform3f(main.u('uLampPos'), place.x - 8 * grow + sway, 14 * grow, place.z + 10 * grow);
+    } else {
+      gl.uniform3f(
+        main.u('uLampPos'),
+        lerp(royX + 26, place.x - 6, candle * 0.7), lerp(58 + royY, 50, candle * 0.7), lerp(ROY_Z + 46, place.z + 34, candle * 0.7),
+      );
+    }
     gl.uniform1f(main.u('uFogNear'), L.fogNear);
     gl.uniform1f(main.u('uFogFar'), L.fogFar);
     gl.uniform1f(main.u('uShadowOn'), shadows ? 1 : 0);

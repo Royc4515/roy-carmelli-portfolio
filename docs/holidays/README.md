@@ -28,4 +28,4 @@ Tisha B'Av has no decoration on purpose. The two memorial days get a memorial ca
 
 The Independence Day fireworks used to burst above the top of a 1440x900 window (only their tails showed); they now burst in the sky beside the moon. A phone shows only a thin strip of sky, under the name and time pills, so there the bursts open over the trees on either side of Roy's head (`11-independence-day-phone.jpg`).
 
-The Lag BaOmer bonfire is a cone of small cubes, red at the edge, orange inside, yellow at the core, behind logs that lie low so the fire shows. At night it glows less than the candles: at their strength every layer tone-mapped to the same yellow and the fire read as one blob.
+The Lag BaOmer bonfire is a cone of small cubes, red at the edge, orange inside, yellow at the core, behind logs that lie low so the fire shows. At night it glows less than the candles: at their strength every layer tone-mapped to the same yellow and the fire read as one blob. Its light (the scene's lamp, moved into the fire) is redder and stronger than a candle's and flickers on the stones, the trees and Roy; under reduced motion it holds steady.
