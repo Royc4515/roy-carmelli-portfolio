@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { readLocalBest } from '../../../lib/runnerScores';
 import { useModalDialog } from '../../shared/hooks';
-import { ArrowRight, Close, Play } from '../../shared/icons';
-import { ARCADE_GAMES, type ArcadeGameId } from './games';
+import { ArrowRight, ArrowUpRight, Close, Play } from '../../shared/icons';
+import { ARCADE_ELSEWHERE, ARCADE_GAMES, type ArcadeGameId } from './games';
 import { readStackBest } from './stack/best';
 import { readIslandBest } from './island/best';
 import IslandGame from './island/IslandGame';
@@ -82,6 +82,15 @@ export default function ArcadeHub({ open, view, onView, onClose, onRunner, onSee
               </li>
             ))}
           </ul>
+          <p className="of-arcade__else">
+            <span>Also mine, on its own site:</span>
+            <a className="of-link" href={ARCADE_ELSEWHERE.url} target="_blank" rel="noopener noreferrer">
+              {ARCADE_ELSEWHERE.name}
+              <ArrowUpRight className="of-link__icon" />
+              <span className="opt-sr"> (opens in a new tab)</span>
+            </a>
+            <span>{ARCADE_ELSEWHERE.line}</span>
+          </p>
         </div>
       ) : (
         // Mounted only while open: closing the dialog stops the game's loop and frees its WebGL context.

@@ -46,3 +46,13 @@ export const ARCADE_GAMES: readonly ArcadeGame[] = [
     best: v => formatTime(v),
   },
 ];
+
+/**
+ * A game that lives on its own site. One quiet line under the shelf and not a fourth card: it is
+ * not played here, and the shelf's cap of three stands.
+ */
+export const ARCADE_ELSEWHERE = {
+  name: 'Sneaky Half',
+  line: 'Cut a third of a pizza in one stroke. Five cuts a day.',
+  url: 'https://sneakyhalf.pages.dev/',
+} as const;
