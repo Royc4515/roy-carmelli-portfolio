@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import ArcadeHub from './ArcadeHub';
 import ArcadeUnavailable from './ArcadeUnavailable';
-import { ARCADE_GAMES } from './games';
+import { ARCADE_ELSEWHERE, ARCADE_GAMES } from './games';
 import { STACK_BEST_KEY } from './stack/best';
 import type { ArcadeHubProps, ArcadeView } from './types';
 import { bio } from '../../shared/content';
@@ -23,6 +23,17 @@ describe('ArcadeHub (option F)', () => {
     expect(cards).toHaveLength(ARCADE_GAMES.length);
     for (const game of ARCADE_GAMES) expect(screen.getByText(game.name)).toBeInTheDocument();
     expect(cards[0]).toHaveFocus();
+  });
+
+  it('links Sneaky Half to its own site from the menu only, without a fourth card', () => {
+    const { unmount } = hub('menu');
+    const link = screen.getByRole('link', { name: /sneaky half.*opens in a new tab/i });
+    expect(link).toHaveAttribute('href', ARCADE_ELSEWHERE.url);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(ARCADE_GAMES).toHaveLength(3);
+    unmount();
+    hub('stack');
+    expect(screen.queryByRole('link', { name: /sneaky half/i })).not.toBeInTheDocument();
   });
 
   it('opens Stack inside the dialog and hands Roy Runner to its own dialog', () => {

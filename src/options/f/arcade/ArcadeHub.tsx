@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { readLocalBest } from '../../../lib/runnerScores';
 import { useModalDialog } from '../../shared/hooks';
-import { ArrowRight, Close, Play } from '../../shared/icons';
-import { ARCADE_GAMES, type ArcadeGameId } from './games';
+import { ArrowRight, ArrowUpRight, Close, Play } from '../../shared/icons';
+import { ARCADE_ELSEWHERE, ARCADE_GAMES, type ArcadeGameId } from './games';
 import { readStackBest } from './stack/best';
 import { readIslandBest } from './island/best';
 import IslandGame from './island/IslandGame';
@@ -82,6 +82,25 @@ export default function ArcadeHub({ open, view, onView, onClose, onRunner, onSee
               </li>
             ))}
           </ul>
+          <a
+            className="of-else"
+            href={ARCADE_ELSEWHERE.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            // Like the cards: the spans would read as one run-on word.
+            aria-label={`${ARCADE_ELSEWHERE.name}. ${ARCADE_ELSEWHERE.line} Open its own site (opens in a new tab)`}
+          >
+            <img className="of-else__shot" src={ARCADE_ELSEWHERE.image} width={414} height={354} alt="" loading="lazy" decoding="async" />
+            <span className="of-else__text">
+              <span className="of-else__name">{ARCADE_ELSEWHERE.name}</span>
+              <span className="of-game__line">{ARCADE_ELSEWHERE.line}</span>
+              <span className="of-game__meta">{ARCADE_ELSEWHERE.meta}</span>
+            </span>
+            <span className="of-else__open">
+              <span className="of-else__word">Open</span>
+              <ArrowUpRight />
+            </span>
+          </a>
         </div>
       ) : (
         // Mounted only while open: closing the dialog stops the game's loop and frees its WebGL context.

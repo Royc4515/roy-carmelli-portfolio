@@ -96,6 +96,77 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* A game on its own site: a slim strip under the shelf. Its button is outlined, not filled, so
+   the three games that play here stay the first choice. */
+.of-else {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-right: 1.125rem;
+  border: 1px solid var(--of-rule);
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--of-ink) 4%, var(--of-panel-solid));
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+.of-else:focus-visible {
+  border-radius: 22px;
+}
+.of-else__shot {
+  flex: none;
+  align-self: stretch;
+  width: 7.5rem;
+  height: auto;
+  min-height: 6.25rem;
+  /* Never cropped (half a duck says nothing); the ground is the picture's own flat sky. */
+  object-fit: contain;
+  background: rgb(125 220 236);
+}
+.of-else__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.75rem 0;
+}
+.of-else__name {
+  font-family: var(--of-display);
+  font-size: 1.125rem;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+}
+.of-else__open {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--of-accent);
+  border-radius: 14px;
+  color: var(--of-accent);
+  font-weight: 650;
+}
+@media (max-width: 47.99rem) {
+  .of-else {
+    gap: 0.875rem;
+    padding-right: 0.875rem;
+  }
+  .of-else__shot {
+    width: 5.5rem;
+  }
+  /* The arrow alone says it on a phone; the word would squeeze the line to four rows. */
+  .of-else__word {
+    display: none;
+  }
+  .of-else__open {
+    padding: 0;
+    border: 0;
+    font-size: 1.25rem;
+  }
+}
 .of-game {
   display: flex;
   flex-direction: column;
@@ -195,7 +266,8 @@
   .of-game:hover .of-game__shot img {
     transform: scale(1.04);
   }
-  .of-arcade__back:hover {
+  .of-arcade__back:hover,
+  .of-else:hover {
     border-color: var(--of-accent);
   }
 }
