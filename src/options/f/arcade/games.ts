@@ -48,11 +48,13 @@ export const ARCADE_GAMES: readonly ArcadeGame[] = [
 ];
 
 /**
- * A game that lives on its own site. One quiet line under the shelf and not a fourth card: it is
+ * A game that lives on its own site. A slim strip under the shelf and not a fourth card: it is
  * not played here, and the shelf's cap of three stands.
  */
 export const ARCADE_ELSEWHERE = {
   name: 'Sneaky Half',
-  line: 'Cut a third of a pizza in one stroke. Five cuts a day.',
+  line: 'Cut exactly a third, in one stroke. Five cuts a day.',
+  meta: 'Also mine · own site',
+  image: '/assets/arcade/sneaky-half.jpg',
   url: 'https://sneakyhalf.pages.dev/',
 } as const;
